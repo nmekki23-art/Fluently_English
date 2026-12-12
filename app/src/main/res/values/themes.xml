@@ -1,9 +1,24 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
-    <style name="Base.Theme.FluentlyEnglish" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Base.Theme.FluentlyEnglish" parent="Theme.Material3.Light.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
     <style name="Theme.FluentlyEnglish" parent="Base.Theme.FluentlyEnglish" />
+    <style name="Theme.FluentlyEnglish.Splash" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/auth_background</item>
+        <item name="android:statusBarColor">@color/auth_background</item>
+        <item name="android:navigationBarColor">@color/auth_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+    <style name="AuthTextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
+        <item name="boxCornerRadiusTopStart">14dp</item>
+        <item name="boxCornerRadiusTopEnd">14dp</item>
+        <item name="boxCornerRadiusBottomStart">14dp</item>
+        <item name="boxCornerRadiusBottomEnd">14dp</item>
+        <item name="boxStrokeColor">@color/auth_blue</item>
+        <item name="boxBackgroundColor">@color/white</item>
+        <item name="hintTextColor">@color/auth_secondary_text</item>
+    </style>
 </resources>
