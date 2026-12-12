@@ -6,6 +6,10 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -18,18 +22,29 @@ import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.miashs.fluentlyenglish.auth.SessionManager;
 import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
+import com.miashs.fluentlyenglish.data.database.LessonContentSeeder;
 import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
+import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
     private static final String STATE_SELECTED_TAB = "selected_tab";
+    private static final String STATE_SELECTED_LEVEL = "selected_level";
+    private static final String STATE_ACTIVE_LESSON = "active_lesson";
+    private static final String[] LEARNING_LEVELS = {"A1", "A2", "B1", "B2"};
 
     private SessionManager sessionManager;
     private BottomNavigationView bottomNavigation;
@@ -37,7 +52,11 @@ public class MainActivity extends AppCompatActivity {
     private View settingsButton;
     private int selectedTab = R.id.nav_home;
     private String learnerName = "";
+    private String selectedLevel;
+    private int activeLessonId = -1;
     private boolean learnerReady;
+    private boolean lessonSeedFailed;
+    private androidx.activity.OnBackPressedCallback lessonBackCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,9 +76,12 @@ public class MainActivity extends AppCompatActivity {
 
         if (savedInstanceState != null) {
             selectedTab = savedInstanceState.getInt(STATE_SELECTED_TAB, R.id.nav_home);
+            selectedLevel = savedInstanceState.getString(STATE_SELECTED_LEVEL);
+            activeLessonId = savedInstanceState.getInt(STATE_ACTIVE_LESSON, -1);
         }
         bottomNavigation.setOnItemSelectedListener(item -> {
             selectedTab = item.getItemId();
+            updateLessonBackHandler();
             if (learnerReady) {
                 showSelectedPage();
             }
@@ -67,6 +89,19 @@ public class MainActivity extends AppCompatActivity {
         });
         settingsButton.setOnClickListener(view ->
                 startActivity(new Intent(this, SettingsActivity.class)));
+        lessonBackCallback = new androidx.activity.OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                if (activeLessonId > 0) {
+                    activeLessonId = -1;
+                } else {
+                    selectedLevel = null;
+                }
+                updateLessonBackHandler();
+                renderLessonsPage();
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, lessonBackCallback);
         bottomNavigation.setSelectedItemId(selectedTab);
 
         int learnerId = sessionManager.getCurrentLearnerId();
@@ -79,9 +114,16 @@ public class MainActivity extends AppCompatActivity {
         settingsButton.setEnabled(false);
         DatabaseExecutor.get().execute(() -> {
             try {
-                Learner learner = AppDatabase.getDatabase(getApplicationContext())
-                        .learnerDao()
-                        .getById(learnerId);
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                Learner learner = database.learnerDao().getById(learnerId);
+                if (learner != null) {
+                    try {
+                        LessonContentSeeder.seedIfNeeded(database);
+                    } catch (Exception seedException) {
+                        lessonSeedFailed = true;
+                        Log.e(TAG, "Could not seed built-in lessons.", seedException);
+                    }
+                }
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
@@ -95,6 +137,7 @@ public class MainActivity extends AppCompatActivity {
                     learnerReady = true;
                     bottomNavigation.setEnabled(true);
                     settingsButton.setEnabled(true);
+                    updateLessonBackHandler();
                     showSelectedPage();
                 });
             } catch (Exception exception) {
@@ -112,14 +155,19 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         outState.putInt(STATE_SELECTED_TAB, selectedTab);
+        outState.putString(STATE_SELECTED_LEVEL, selectedLevel);
+        outState.putInt(STATE_ACTIVE_LESSON, activeLessonId);
         super.onSaveInstanceState(outState);
     }
 
     private void showSelectedPage() {
-        int layoutId;
         if (selectedTab == R.id.nav_lessons) {
-            layoutId = R.layout.page_lessons;
-        } else if (selectedTab == R.id.nav_progress) {
+            renderLessonsPage();
+            return;
+        }
+
+        int layoutId;
+        if (selectedTab == R.id.nav_progress) {
             layoutId = R.layout.page_progress;
         } else if (selectedTab == R.id.nav_favorites) {
             layoutId = R.layout.page_favorites;
@@ -149,13 +197,326 @@ public class MainActivity extends AppCompatActivity {
             loadProgress(page);
         } else if (selectedTab == R.id.nav_favorites) {
             loadFavorites(page);
-        } else if (selectedTab == R.id.nav_lessons) {
-            View startButton = page.findViewById(R.id.startLessonButton);
-            if (startButton != null) {
-                startButton.setOnClickListener(view ->
-                        android.widget.Toast.makeText(this, R.string.lessons_coming_soon,
-                                android.widget.Toast.LENGTH_SHORT).show());
+        }
+    }
+
+    private void updateLessonBackHandler() {
+        if (lessonBackCallback != null) {
+            lessonBackCallback.setEnabled(selectedTab == R.id.nav_lessons
+                    && (selectedLevel != null || activeLessonId > 0));
+        }
+    }
+
+    private void renderLessonsPage() {
+        int layoutId = activeLessonId > 0
+                ? R.layout.page_lesson_detail
+                : selectedLevel != null ? R.layout.page_level_lessons : R.layout.page_lessons;
+        View page = LayoutInflater.from(this).inflate(layoutId, contentContainer, false);
+        contentContainer.removeAllViews();
+        contentContainer.addView(page);
+
+        if (activeLessonId > 0) {
+            loadLessonDetail(page, activeLessonId);
+        } else if (selectedLevel != null) {
+            renderLevelLessons(page, selectedLevel);
+        } else {
+            bindLevelSelection(page);
+        }
+    }
+
+    private void bindLevelSelection(View page) {
+        int[] levelCardIds = {R.id.levelA1, R.id.levelA2, R.id.levelB1, R.id.levelB2};
+        for (int index = 0; index < LEARNING_LEVELS.length; index++) {
+            String level = LEARNING_LEVELS[index];
+            page.findViewById(levelCardIds[index]).setOnClickListener(view -> {
+                selectedLevel = level;
+                activeLessonId = -1;
+                updateLessonBackHandler();
+                renderLessonsPage();
+            });
+        }
+    }
+
+    private void renderLevelLessons(View page, String level) {
+        TextView badge = page.findViewById(R.id.selectedLevelBadge);
+        TextView title = page.findViewById(R.id.selectedLevelTitle);
+        TextView description = page.findViewById(R.id.levelDescription);
+        badge.setText(level);
+        title.setText(levelTitle(level));
+        description.setText(levelDescription(level));
+        page.findViewById(R.id.levelBackButton).setOnClickListener(view -> {
+            selectedLevel = null;
+            updateLessonBackHandler();
+            renderLessonsPage();
+        });
+
+        ProgressBar loading = page.findViewById(R.id.lessonListLoading);
+        View empty = page.findViewById(R.id.lessonListEmpty);
+        TextView error = page.findViewById(R.id.lessonListError);
+        View listScroll = page.findViewById(R.id.lessonListScroll);
+        LinearLayout list = page.findViewById(R.id.lessonListContainer);
+        int learnerId = sessionManager.getCurrentLearnerId();
+
+        if (lessonSeedFailed) {
+            loading.setVisibility(View.GONE);
+            error.setVisibility(View.VISIBLE);
+            return;
+        }
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                List<Lesson> lessons = database.lessonDao().getPublished(level, "en");
+                List<LessonProgress> progressRecords =
+                        database.lessonProgressDao().getByLearner(learnerId);
+                Map<Integer, LessonProgress> progressByLesson = new HashMap<>();
+                for (LessonProgress progress : progressRecords) {
+                    progressByLesson.put(progress.getLessonId(), progress);
+                }
+
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || page.getParent() == null) {
+                        return;
+                    }
+                    loading.setVisibility(View.GONE);
+                    if (lessons.isEmpty()) {
+                        empty.setVisibility(View.VISIBLE);
+                        return;
+                    }
+                    list.removeAllViews();
+                    for (Lesson lesson : lessons) {
+                        LessonProgress progress = progressByLesson.get(lesson.getLessonId());
+                        View item = LayoutInflater.from(this)
+                                .inflate(R.layout.item_lesson, list, false);
+                        TextView lessonTitle = item.findViewById(R.id.lessonItemTitle);
+                        TextView lessonDescription =
+                                item.findViewById(R.id.lessonItemDescription);
+                        TextView lessonLevel = item.findViewById(R.id.lessonItemLevel);
+                        TextView lessonStatus = item.findViewById(R.id.lessonItemStatus);
+                        lessonTitle.setText(lesson.getTitle());
+                        lessonDescription.setText(lesson.getDescription());
+                        lessonLevel.setText(getString(R.string.lesson_status_level, lesson.getLevel()));
+                        if (progress != null && progress.isCompleted()) {
+                            lessonStatus.setText(R.string.lesson_status_completed);
+                        } else if (progress != null) {
+                            lessonStatus.setText(R.string.lesson_status_in_progress);
+                        } else {
+                            lessonStatus.setText(R.string.lesson_status_not_started);
+                        }
+                        item.setOnClickListener(view -> {
+                            activeLessonId = lesson.getLessonId();
+                            updateLessonBackHandler();
+                            renderLessonsPage();
+                        });
+                        list.addView(item);
+                    }
+                    listScroll.setVisibility(View.VISIBLE);
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not load lessons for level " + level + ".", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && page.getParent() != null) {
+                        loading.setVisibility(View.GONE);
+                        error.setVisibility(View.VISIBLE);
+                    }
+                });
             }
+        });
+    }
+
+    private void loadLessonDetail(View page, int lessonId) {
+        ImageButton backButton = page.findViewById(R.id.detailBackButton);
+        backButton.setOnClickListener(view -> {
+            activeLessonId = -1;
+            updateLessonBackHandler();
+            renderLessonsPage();
+        });
+        ProgressBar loading = page.findViewById(R.id.lessonDetailLoading);
+        View error = page.findViewById(R.id.lessonDetailError);
+        View detailScroll = page.findViewById(R.id.lessonDetailScroll);
+        int learnerId = sessionManager.getCurrentLearnerId();
+
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                Lesson lesson = database.lessonDao().getById(lessonId);
+                if (lesson == null) {
+                    runOnUiThread(() -> showLessonDetailError(page, loading, detailScroll, error));
+                    return;
+                }
+                List<Vocabulary> vocabulary = database.vocabularyDao().getByLesson(lessonId);
+                LessonProgress progress =
+                        database.lessonProgressDao().getForLesson(learnerId, lessonId);
+                if (progress == null) {
+                    long now = System.currentTimeMillis();
+                    database.lessonProgressDao().save(
+                            new LessonProgress(0, learnerId, lessonId, false, now, null));
+                    progress = database.lessonProgressDao().getForLesson(learnerId, lessonId);
+                } else if (!progress.isCompleted()) {
+                    database.lessonProgressDao().save(new LessonProgress(
+                            progress.getProgressId(), learnerId, lessonId, false,
+                            System.currentTimeMillis(), null));
+                }
+                LessonProgress loadedProgress = progress;
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || page.getParent() == null) {
+                        return;
+                    }
+                    loading.setVisibility(View.GONE);
+                    detailScroll.setVisibility(View.VISIBLE);
+                    bindLessonContent(page, lesson, vocabulary, loadedProgress);
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not load lesson details.", exception);
+                runOnUiThread(() -> showLessonDetailError(page, loading, detailScroll, error));
+            }
+        });
+    }
+
+    private void bindLessonContent(View page, Lesson lesson, List<Vocabulary> vocabulary,
+                                   LessonProgress progress) {
+        ((TextView) page.findViewById(R.id.detailTitle)).setText(lesson.getTitle());
+        ((TextView) page.findViewById(R.id.detailDescription)).setText(lesson.getDescription());
+        ((TextView) page.findViewById(R.id.detailLevelLabel)).setText(lesson.getLevel());
+
+        LinearLayout examples = page.findViewById(R.id.detailExamples);
+        TextView explanation = page.findViewById(R.id.detailExplanation);
+        try {
+            String rawContent = lesson.getContent();
+            JSONObject content = new JSONObject(rawContent == null ? "{}" : rawContent);
+            explanation.setText(content.optString("explanation",
+                    getString(R.string.lesson_content_invalid)));
+            JSONArray exampleArray = content.optJSONArray("examples");
+            if (exampleArray != null) {
+                for (int index = 0; index < exampleArray.length(); index++) {
+                    JSONObject example = exampleArray.optJSONObject(index);
+                    if (example == null) {
+                        continue;
+                    }
+                    View exampleView = LayoutInflater.from(this)
+                            .inflate(R.layout.item_lesson_example, examples, false);
+                    ((TextView) exampleView.findViewById(R.id.exampleEnglish))
+                            .setText(example.optString("english"));
+                    String arabic = example.optString("arabic");
+                    ((TextView) exampleView.findViewById(R.id.exampleArabic)).setText(
+                            arabic.isEmpty() ? getString(R.string.lesson_example_arabic_missing)
+                                    : arabic);
+                    examples.addView(exampleView);
+                }
+            }
+        } catch (JSONException exception) {
+            Log.w(TAG, "Lesson content is not in the structured format.", exception);
+            explanation.setText(lesson.getContent() == null || lesson.getContent().trim().isEmpty()
+                    ? getString(R.string.lesson_content_invalid) : lesson.getContent());
+        }
+
+        LinearLayout vocabularyList = page.findViewById(R.id.detailVocabulary);
+        TextView vocabularyEmpty = page.findViewById(R.id.detailVocabularyEmpty);
+        for (Vocabulary word : vocabulary) {
+            View wordView = LayoutInflater.from(this)
+                    .inflate(R.layout.item_lesson_vocabulary, vocabularyList, false);
+            ((TextView) wordView.findViewById(R.id.vocabularyEnglish)).setText(word.getWord());
+            ((TextView) wordView.findViewById(R.id.vocabularyArabic)).setText(word.getTranslation());
+            TextView pronunciation = wordView.findViewById(R.id.vocabularyPronunciation);
+            String pronunciationText = word.getPronunciation();
+            if (pronunciationText == null || pronunciationText.trim().isEmpty()) {
+                pronunciation.setVisibility(View.GONE);
+            } else {
+                pronunciation.setText(getString(R.string.lesson_vocabulary_pronunciation,
+                        pronunciationText));
+            }
+            String example = word.getExample();
+            TextView exampleText = wordView.findViewById(R.id.vocabularyExample);
+            if (example == null || example.trim().isEmpty()) {
+                exampleText.setVisibility(View.GONE);
+            } else {
+                exampleText.setText(example);
+            }
+            vocabularyList.addView(wordView);
+        }
+        vocabularyEmpty.setVisibility(vocabulary.isEmpty() ? View.VISIBLE : View.GONE);
+
+        TextView completionLabel = page.findViewById(R.id.detailCompletionLabel);
+        Button completeButton = page.findViewById(R.id.completeLessonButton);
+        boolean completed = progress != null && progress.isCompleted();
+        completionLabel.setText(completed ? R.string.lesson_status_completed
+                : R.string.lesson_status_in_progress);
+        completeButton.setText(completed ? R.string.lesson_already_completed
+                : R.string.mark_lesson_complete);
+        completeButton.setEnabled(!completed);
+        completeButton.setOnClickListener(view -> completeLesson(
+                page, lesson.getLessonId(), completionLabel, completeButton));
+    }
+
+    private void completeLesson(View page, int lessonId, TextView completionLabel,
+                                Button completeButton) {
+        completeButton.setEnabled(false);
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                int learnerId = sessionManager.getCurrentLearnerId();
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                LessonProgress progress =
+                        database.lessonProgressDao().getForLesson(learnerId, lessonId);
+                long now = System.currentTimeMillis();
+                int progressId = progress == null ? 0 : progress.getProgressId();
+                Long completedAt = progress != null && progress.getCompletedAt() != null
+                        ? progress.getCompletedAt() : now;
+                database.lessonProgressDao().save(new LessonProgress(
+                        progressId, learnerId, lessonId, true, now, completedAt));
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || page.getParent() == null) {
+                        return;
+                    }
+                    completionLabel.setText(R.string.lesson_status_completed);
+                    completeButton.setText(R.string.lesson_already_completed);
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not save lesson completion.", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && page.getParent() != null) {
+                        completeButton.setEnabled(true);
+                        android.widget.Toast.makeText(this, R.string.lesson_complete_error,
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void showLessonDetailError(View page, ProgressBar loading, View detailScroll,
+                                       View error) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || page.getParent() == null) {
+                return;
+            }
+            loading.setVisibility(View.GONE);
+            detailScroll.setVisibility(View.GONE);
+            error.setVisibility(View.VISIBLE);
+        });
+    }
+
+    private String levelTitle(String level) {
+        switch (level) {
+            case "A1":
+                return getString(R.string.level_a1_title);
+            case "A2":
+                return getString(R.string.level_a2_title);
+            case "B1":
+                return getString(R.string.level_b1_title);
+            default:
+                return getString(R.string.level_b2_title);
+        }
+    }
+
+    private String levelDescription(String level) {
+        switch (level) {
+            case "A1":
+                return getString(R.string.level_a1_description);
+            case "A2":
+                return getString(R.string.level_a2_description);
+            case "B1":
+                return getString(R.string.level_b1_description);
+            default:
+                return getString(R.string.level_b2_description);
         }
     }
 
