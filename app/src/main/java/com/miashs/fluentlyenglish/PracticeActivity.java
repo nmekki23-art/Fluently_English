@@ -34,6 +34,7 @@ import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.QuizQuestion;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 import com.miashs.fluentlyenglish.learning.ExerciseAnswerValidator;
+import com.miashs.fluentlyenglish.learning.LearningProgressionService;
 import com.miashs.fluentlyenglish.learning.QuizScoring;
 import com.miashs.fluentlyenglish.learning.VocabularyMatcher;
 
@@ -182,8 +183,21 @@ public class PracticeActivity extends AppCompatActivity {
         DatabaseExecutor.get().execute(() -> {
             try {
                 AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                int currentLearnerId = new SessionManager(getApplicationContext())
+                        .getCurrentLearnerId();
+                com.miashs.fluentlyenglish.data.entity.Learner learner =
+                        database.learnerDao().getById(currentLearnerId);
+                if (learner == null) {
+                    throw new IllegalStateException("Learner account no longer exists.");
+                }
                 if (MODE_EXERCISES.equals(mode)) {
                     exercises = database.exerciseDao().getByLesson(lessonId);
+                    com.miashs.fluentlyenglish.data.entity.Lesson lesson =
+                            database.lessonDao().getById(lessonId);
+                    if (lesson == null || !lesson.isPublished()
+                            || !learner.getLevel().equals(lesson.getLevel())) {
+                        throw new IllegalStateException("This lesson is not available at your level.");
+                    }
                 } else {
                     Quiz quiz = database.quizDao().getById(quizId);
                     if (quiz == null) {
@@ -191,6 +205,13 @@ public class PracticeActivity extends AppCompatActivity {
                     }
                     passingScore = quiz.getPassingScore();
                     lessonId = quiz.getLessonId();
+                    com.miashs.fluentlyenglish.data.entity.Lesson lesson =
+                            database.lessonDao().getById(lessonId);
+                    if (lesson == null || !lesson.isPublished()
+                            || !learner.getLevel().equals(lesson.getLevel())
+                            || !level.equals(learner.getLevel())) {
+                        throw new IllegalStateException("This quiz is not available at your level.");
+                    }
                     quizQuestions = database.quizQuestionDao().getByQuiz(quizId);
                 }
                 lessonVocabulary = database.vocabularyDao().getByLesson(lessonId);
@@ -613,6 +634,18 @@ public class PracticeActivity extends AppCompatActivity {
                             previous != null && previous.getCompletedAt() != null
                                     ? previous.getCompletedAt() : now
                     ));
+                    com.miashs.fluentlyenglish.data.entity.Learner learner =
+                            database.learnerDao().getById(learnerId);
+                    if (learner != null) {
+                        int score = QuizScoring.percentage(correctCount, exercises.size());
+                        database.learnerPerformanceHistoryDao().insert(
+                                new com.miashs.fluentlyenglish.data.entity
+                                        .LearnerPerformanceHistory(0, learnerId,
+                                        learner.getLevel(), "EXERCISE", lessonId,
+                                        score, "OVERALL", now));
+                        LearningProgressionService.refreshLevelProgress(
+                                database, learnerId, learner.getLevel());
+                    }
                 });
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed()) {
@@ -643,7 +676,7 @@ public class PracticeActivity extends AppCompatActivity {
             try {
                 AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
                 database.runInTransaction(() -> {
-                    database.quizAttemptDao().insert(new QuizAttempt(
+                    long attemptId = database.quizAttemptDao().insert(new QuizAttempt(
                             0,
                             learnerId,
                             quizId,
@@ -652,6 +685,15 @@ public class PracticeActivity extends AppCompatActivity {
                             correctCount,
                             System.currentTimeMillis()
                     ));
+                    com.miashs.fluentlyenglish.data.entity.Learner learner =
+                            database.learnerDao().getById(learnerId);
+                    if (learner != null) {
+                        database.learnerPerformanceHistoryDao().insert(
+                                new com.miashs.fluentlyenglish.data.entity
+                                        .LearnerPerformanceHistory(0, learnerId,
+                                        learner.getLevel(), "QUIZ", (int) attemptId,
+                                        score, "OVERALL", System.currentTimeMillis()));
+                    }
                     if (score >= passingScore) {
                         LessonProgress previous = database.lessonProgressDao()
                                 .getForLesson(learnerId, lessonId);

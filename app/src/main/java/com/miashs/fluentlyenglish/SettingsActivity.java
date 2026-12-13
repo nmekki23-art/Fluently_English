@@ -170,11 +170,52 @@ public class SettingsActivity extends AppCompatActivity {
                 .setSingleChoiceItems(R.array.app_languages, selectedLanguage,
                         (dialog, selection) -> {
                             dialog.dismiss();
-                            AppLanguage.setLanguage(this, selection == 1
+                            savePreferredLanguage(selection == 1
                                     ? AppLanguage.ARABIC : AppLanguage.ENGLISH);
                         })
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .show();
+    }
+
+    private void savePreferredLanguage(String languageTag) {
+        int learnerId = sessionManager.getCurrentLearnerId();
+        if (learnerId <= 0) {
+            Toast.makeText(this, R.string.profile_load_error, Toast.LENGTH_LONG).show();
+            return;
+        }
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                com.miashs.fluentlyenglish.data.entity.Learner learner =
+                        database.learnerDao().getById(learnerId);
+                if (learner == null) {
+                    throw new IllegalStateException("Learner account no longer exists.");
+                }
+                com.miashs.fluentlyenglish.data.entity.Learner updated =
+                        new com.miashs.fluentlyenglish.data.entity.Learner(
+                                learner.getLearnerId(), learner.getName(), learner.getAge(),
+                                learner.getLevel(), learner.getEmail(), learner.getPasswordHash(),
+                                learner.getPasswordSalt(), learner.getRole(), languageTag,
+                                learner.getCreatedAt());
+                if (database.learnerDao().update(updated) != 1) {
+                    throw new IllegalStateException("Preferred language update did not succeed.");
+                }
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        AppLanguage.setLanguage(this, languageTag);
+                    }
+                });
+            } catch (Exception exception) {
+                android.util.Log.e("SettingsActivity",
+                        "Could not save preferred application language.", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(this, R.string.profile_load_error,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
     }
 
     private void saveReminderSettings() {

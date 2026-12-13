@@ -3,8 +3,8 @@
 # min_api: 23
 # common_typos_disable
 # {"id":"com.android.tools.r8.mapping","version":"2.2"}
-# pg_map_id: 6117b9ea6f6a28216a014f4570fcfde8f095830ee2d621fb23ee1e31dfff191e
-# pg_map_hash: SHA-256 6117b9ea6f6a28216a014f4570fcfde8f095830ee2d621fb23ee1e31dfff191e
+# pg_map_id: 66cb5c87a01f452e9bc864d8f56a0fc7719f4662a32482619839bbb86b26ebf9
+# pg_map_hash: SHA-256 66cb5c87a01f452e9bc864d8f56a0fc7719f4662a32482619839bbb86b26ebf9
 android.app.AppComponentFactory -> android.app.AppComponentFactory:
 # {"id":"com.android.tools.r8.synthesized"}
     void <clinit>() -> <clinit>
@@ -43012,23 +43012,25 @@ androidx.core.app.NotificationCompat$Builder -> androidx.core.app.a$a:
     int mPriority -> h
     boolean mShowWhen -> i
     android.os.Bundle mExtras -> j
-    java.lang.String mChannelId -> k
-    boolean mAllowSystemGeneratedContextualActions -> l
-    android.app.Notification mNotification -> m
-    java.util.ArrayList mPeople -> n
+    int mColor -> k
+    java.lang.String mChannelId -> l
+    boolean mAllowSystemGeneratedContextualActions -> m
+    android.app.Notification mNotification -> n
+    java.util.ArrayList mPeople -> o
     1:3:void <init>(android.content.Context,java.lang.String):1332:1332 -> <init>
     4:10:void <init>(android.content.Context,java.lang.String):1089:1089 -> <init>
     11:17:void <init>(android.content.Context,java.lang.String):1092:1092 -> <init>
     18:25:void <init>(android.content.Context,java.lang.String):1098:1098 -> <init>
-    26:27:void <init>(android.content.Context,java.lang.String):1110:1110 -> <init>
-    28:34:void <init>(android.content.Context,java.lang.String):1143:1143 -> <init>
-    35:36:void <init>(android.content.Context,java.lang.String):1333:1333 -> <init>
-    37:38:void <init>(android.content.Context,java.lang.String):1334:1334 -> <init>
-    39:45:void <init>(android.content.Context,java.lang.String):1336:1336 -> <init>
-    46:48:void <init>(android.content.Context,java.lang.String):1337:1337 -> <init>
-    49:50:void <init>(android.content.Context,java.lang.String):1338:1338 -> <init>
-    51:57:void <init>(android.content.Context,java.lang.String):1339:1339 -> <init>
-    58:60:void <init>(android.content.Context,java.lang.String):1340:1340 -> <init>
+    26:28:void <init>(android.content.Context,java.lang.String):1110:1110 -> <init>
+    29:30:void <init>(android.content.Context,java.lang.String):1128:1128 -> <init>
+    31:37:void <init>(android.content.Context,java.lang.String):1143:1143 -> <init>
+    38:39:void <init>(android.content.Context,java.lang.String):1333:1333 -> <init>
+    40:41:void <init>(android.content.Context,java.lang.String):1334:1334 -> <init>
+    42:48:void <init>(android.content.Context,java.lang.String):1336:1336 -> <init>
+    49:50:void <init>(android.content.Context,java.lang.String):1337:1337 -> <init>
+    51:52:void <init>(android.content.Context,java.lang.String):1338:1338 -> <init>
+    53:59:void <init>(android.content.Context,java.lang.String):1339:1339 -> <init>
+    60:62:void <init>(android.content.Context,java.lang.String):1340:1340 -> <init>
     1:5:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):58:58 -> a
     1:5:android.app.Notification build():2617 -> a
     6:15:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):66:66 -> a
@@ -43099,146 +43101,146 @@ androidx.core.app.NotificationCompat$Builder -> androidx.core.app.a$a:
     215:217:android.app.Notification build():2617 -> a
     218:220:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):128:128 -> a
     218:220:android.app.Notification build():2617 -> a
-    221:223:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):129:129 -> a
-    221:223:android.app.Notification build():2617 -> a
-    224:226:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):130:130 -> a
-    224:226:android.app.Notification build():2617 -> a
-    227:229:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):131:131 -> a
-    227:229:android.app.Notification build():2617 -> a
-    230:238:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):132:132 -> a
-    230:238:android.app.Notification build():2617 -> a
-    239:248:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):135:135 -> a
-    239:248:android.app.Notification build():2617 -> a
-    249:257:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):272:272 -> a
-    249:257:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    249:257:android.app.Notification build():2617 -> a
-    258:273:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):273:273 -> a
-    258:273:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    258:273:android.app.Notification build():2617 -> a
-    274:287:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):262:262 -> a
-    274:287:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    274:287:android.app.Notification build():2617 -> a
-    288:290:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):263:263 -> a
-    288:290:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    288:290:android.app.Notification build():2617 -> a
-    291:293:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):264:264 -> a
-    291:293:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    291:293:android.app.Notification build():2617 -> a
-    294:299:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):265:265 -> a
-    294:299:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    294:299:android.app.Notification build():2617 -> a
-    300:303:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):273:273 -> a
-    300:303:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    300:303:android.app.Notification build():2617 -> a
-    304:306:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):274:274 -> a
-    304:306:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    304:306:android.app.Notification build():2617 -> a
-    307:312:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):273:273 -> a
-    307:312:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
-    307:312:android.app.Notification build():2617 -> a
-    313:318:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):140:140 -> a
-    313:318:android.app.Notification build():2617 -> a
-    319:333:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):141:141 -> a
-    319:333:android.app.Notification build():2617 -> a
-    334:337:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):142:142 -> a
-    334:337:android.app.Notification build():2617 -> a
-    338:345:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):148:148 -> a
-    338:345:android.app.Notification build():2617 -> a
-    346:349:android.os.Bundle getExtras():2113:2113 -> a
-    346:349:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):152 -> a
-    346:349:android.app.Notification build():2617 -> a
-    350:356:android.os.Bundle getExtras():2114:2114 -> a
-    350:356:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):152 -> a
-    350:356:android.app.Notification build():2617 -> a
-    357:364:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):152:152 -> a
-    357:364:android.app.Notification build():2617 -> a
-    365:369:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):154:154 -> a
-    365:369:android.app.Notification build():2617 -> a
-    370:374:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):156:156 -> a
-    370:374:android.app.Notification build():2617 -> a
-    375:379:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):157:157 -> a
-    375:379:android.app.Notification build():2617 -> a
-    380:385:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):158:158 -> a
-    380:385:android.app.Notification build():2617 -> a
-    386:390:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):164:164 -> a
-    386:390:android.app.Notification build():2617 -> a
-    391:393:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):166:166 -> a
-    391:393:android.app.Notification build():2617 -> a
-    394:397:android.os.Bundle getExtras():2113:2113 -> a
-    394:397:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):168 -> a
-    394:397:android.app.Notification build():2617 -> a
-    398:404:android.os.Bundle getExtras():2114:2114 -> a
-    398:404:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):168 -> a
-    398:404:android.app.Notification build():2617 -> a
-    405:407:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):168:168 -> a
-    405:407:android.app.Notification build():2617 -> a
-    408:411:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):170:170 -> a
-    408:411:android.app.Notification build():2617 -> a
-    412:421:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):162:162 -> a
-    412:421:android.app.Notification build():2617 -> a
-    422:423:android.os.Bundle androidx.core.app.NotificationCompatJellybean.getBundleForAction(androidx.core.app.NotificationCompat$Action):256:256 -> a
-    422:423:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):161 -> a
-    422:423:android.app.Notification build():2617 -> a
-    424:424:android.os.Bundle androidx.core.app.NotificationCompatJellybean.getBundleForAction(androidx.core.app.NotificationCompat$Action):257:257 -> a
-    424:424:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):161 -> a
-    424:424:android.app.Notification build():2617 -> a
-    425:430:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):176:176 -> a
-    425:430:android.app.Notification build():2617 -> a
-    431:435:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):177:177 -> a
-    431:435:android.app.Notification build():2617 -> a
-    436:440:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):178:178 -> a
-    436:440:android.app.Notification build():2617 -> a
-    441:443:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):191:191 -> a
-    441:443:android.app.Notification build():2617 -> a
-    444:446:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):192:192 -> a
-    444:446:android.app.Notification build():2617 -> a
-    447:449:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):193:193 -> a
-    447:449:android.app.Notification build():2617 -> a
-    450:452:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):194:194 -> a
-    450:452:android.app.Notification build():2617 -> a
-    453:455:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):195:195 -> a
-    453:455:android.app.Notification build():2617 -> a
-    456:461:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):200:200 -> a
-    456:461:android.app.Notification build():2617 -> a
-    462:465:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):201:201 -> a
-    462:465:android.app.Notification build():2617 -> a
-    466:469:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):202:202 -> a
-    466:469:android.app.Notification build():2617 -> a
-    470:473:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):203:203 -> a
-    470:473:android.app.Notification build():2617 -> a
-    474:478:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):204:204 -> a
-    474:478:android.app.Notification build():2617 -> a
-    479:492:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):208:208 -> a
-    479:492:android.app.Notification build():2617 -> a
-    493:495:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):209:209 -> a
-    493:495:android.app.Notification build():2617 -> a
-    496:503:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):208:208 -> a
-    496:503:android.app.Notification build():2617 -> a
-    504:508:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):213:213 -> a
-    504:508:android.app.Notification build():2617 -> a
-    509:515:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):216:216 -> a
-    509:515:android.app.Notification build():2617 -> a
-    516:520:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):229:229 -> a
-    516:520:android.app.Notification build():2617 -> a
-    521:527:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():375:375 -> a
-    521:527:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
-    521:527:android.app.Notification build():2617 -> a
-    528:532:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():377:377 -> a
-    528:532:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
-    528:532:android.app.Notification build():2617 -> a
-    533:535:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():396:396 -> a
-    533:535:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
-    533:535:android.app.Notification build():2617 -> a
-    536:540:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():397:397 -> a
-    536:540:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
-    536:540:android.app.Notification build():2617 -> a
-    541:544:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):111:111 -> a
-    541:544:android.app.Notification build():2617 -> a
-    545:547:void androidx.core.app.NotificationCompatBuilder.addAction(androidx.core.app.NotificationCompat$Action):328:328 -> a
-    545:547:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):112 -> a
-    545:547:android.app.Notification build():2617 -> a
-    548:551:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):111:111 -> a
-    548:551:android.app.Notification build():2617 -> a
+    221:225:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):129:129 -> a
+    221:225:android.app.Notification build():2617 -> a
+    226:228:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):130:130 -> a
+    226:228:android.app.Notification build():2617 -> a
+    229:231:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):131:131 -> a
+    229:231:android.app.Notification build():2617 -> a
+    232:240:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):132:132 -> a
+    232:240:android.app.Notification build():2617 -> a
+    241:250:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):135:135 -> a
+    241:250:android.app.Notification build():2617 -> a
+    251:259:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):272:272 -> a
+    251:259:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    251:259:android.app.Notification build():2617 -> a
+    260:275:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):273:273 -> a
+    260:275:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    260:275:android.app.Notification build():2617 -> a
+    276:289:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):262:262 -> a
+    276:289:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    276:289:android.app.Notification build():2617 -> a
+    290:292:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):263:263 -> a
+    290:292:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    290:292:android.app.Notification build():2617 -> a
+    293:295:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):264:264 -> a
+    293:295:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    293:295:android.app.Notification build():2617 -> a
+    296:301:java.util.List androidx.core.app.NotificationCompatBuilder.combineLists(java.util.List,java.util.List):265:265 -> a
+    296:301:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    296:301:android.app.Notification build():2617 -> a
+    302:305:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):273:273 -> a
+    302:305:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    302:305:android.app.Notification build():2617 -> a
+    306:308:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):274:274 -> a
+    306:308:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    306:308:android.app.Notification build():2617 -> a
+    309:314:java.util.List androidx.core.app.NotificationCompatBuilder.getPeople(java.util.List):273:273 -> a
+    309:314:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):136 -> a
+    309:314:android.app.Notification build():2617 -> a
+    315:320:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):140:140 -> a
+    315:320:android.app.Notification build():2617 -> a
+    321:335:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):141:141 -> a
+    321:335:android.app.Notification build():2617 -> a
+    336:339:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):142:142 -> a
+    336:339:android.app.Notification build():2617 -> a
+    340:347:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):148:148 -> a
+    340:347:android.app.Notification build():2617 -> a
+    348:351:android.os.Bundle getExtras():2113:2113 -> a
+    348:351:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):152 -> a
+    348:351:android.app.Notification build():2617 -> a
+    352:358:android.os.Bundle getExtras():2114:2114 -> a
+    352:358:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):152 -> a
+    352:358:android.app.Notification build():2617 -> a
+    359:366:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):152:152 -> a
+    359:366:android.app.Notification build():2617 -> a
+    367:371:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):154:154 -> a
+    367:371:android.app.Notification build():2617 -> a
+    372:376:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):156:156 -> a
+    372:376:android.app.Notification build():2617 -> a
+    377:381:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):157:157 -> a
+    377:381:android.app.Notification build():2617 -> a
+    382:387:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):158:158 -> a
+    382:387:android.app.Notification build():2617 -> a
+    388:392:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):164:164 -> a
+    388:392:android.app.Notification build():2617 -> a
+    393:395:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):166:166 -> a
+    393:395:android.app.Notification build():2617 -> a
+    396:399:android.os.Bundle getExtras():2113:2113 -> a
+    396:399:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):168 -> a
+    396:399:android.app.Notification build():2617 -> a
+    400:406:android.os.Bundle getExtras():2114:2114 -> a
+    400:406:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):168 -> a
+    400:406:android.app.Notification build():2617 -> a
+    407:409:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):168:168 -> a
+    407:409:android.app.Notification build():2617 -> a
+    410:413:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):170:170 -> a
+    410:413:android.app.Notification build():2617 -> a
+    414:423:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):162:162 -> a
+    414:423:android.app.Notification build():2617 -> a
+    424:425:android.os.Bundle androidx.core.app.NotificationCompatJellybean.getBundleForAction(androidx.core.app.NotificationCompat$Action):256:256 -> a
+    424:425:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):161 -> a
+    424:425:android.app.Notification build():2617 -> a
+    426:426:android.os.Bundle androidx.core.app.NotificationCompatJellybean.getBundleForAction(androidx.core.app.NotificationCompat$Action):257:257 -> a
+    426:426:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):161 -> a
+    426:426:android.app.Notification build():2617 -> a
+    427:432:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):176:176 -> a
+    427:432:android.app.Notification build():2617 -> a
+    433:437:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):177:177 -> a
+    433:437:android.app.Notification build():2617 -> a
+    438:442:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):178:178 -> a
+    438:442:android.app.Notification build():2617 -> a
+    443:445:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):191:191 -> a
+    443:445:android.app.Notification build():2617 -> a
+    446:448:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):192:192 -> a
+    446:448:android.app.Notification build():2617 -> a
+    449:451:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):193:193 -> a
+    449:451:android.app.Notification build():2617 -> a
+    452:454:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):194:194 -> a
+    452:454:android.app.Notification build():2617 -> a
+    455:457:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):195:195 -> a
+    455:457:android.app.Notification build():2617 -> a
+    458:463:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):200:200 -> a
+    458:463:android.app.Notification build():2617 -> a
+    464:467:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):201:201 -> a
+    464:467:android.app.Notification build():2617 -> a
+    468:471:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):202:202 -> a
+    468:471:android.app.Notification build():2617 -> a
+    472:475:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):203:203 -> a
+    472:475:android.app.Notification build():2617 -> a
+    476:480:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):204:204 -> a
+    476:480:android.app.Notification build():2617 -> a
+    481:494:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):208:208 -> a
+    481:494:android.app.Notification build():2617 -> a
+    495:497:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):209:209 -> a
+    495:497:android.app.Notification build():2617 -> a
+    498:505:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):208:208 -> a
+    498:505:android.app.Notification build():2617 -> a
+    506:510:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):213:213 -> a
+    506:510:android.app.Notification build():2617 -> a
+    511:517:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):216:216 -> a
+    511:517:android.app.Notification build():2617 -> a
+    518:522:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):229:229 -> a
+    518:522:android.app.Notification build():2617 -> a
+    523:529:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():375:375 -> a
+    523:529:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
+    523:529:android.app.Notification build():2617 -> a
+    530:534:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():377:377 -> a
+    530:534:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
+    530:534:android.app.Notification build():2617 -> a
+    535:537:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():396:396 -> a
+    535:537:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
+    535:537:android.app.Notification build():2617 -> a
+    538:542:android.app.Notification androidx.core.app.NotificationCompatBuilder.buildInternal():397:397 -> a
+    538:542:android.app.Notification androidx.core.app.NotificationCompatBuilder.build():297 -> a
+    538:542:android.app.Notification build():2617 -> a
+    543:546:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):111:111 -> a
+    543:546:android.app.Notification build():2617 -> a
+    547:549:void androidx.core.app.NotificationCompatBuilder.addAction(androidx.core.app.NotificationCompat$Action):328:328 -> a
+    547:549:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):112 -> a
+    547:549:android.app.Notification build():2617 -> a
+    550:553:void androidx.core.app.NotificationCompatBuilder.<init>(androidx.core.app.NotificationCompat$Builder):111:111 -> a
+    550:553:android.app.Notification build():2617 -> a
     1:4:void setFlag(int,boolean):1919:1919 -> b
     1:4:androidx.core.app.NotificationCompat$Builder setAutoCancel(boolean):1863 -> b
       # {"id":"com.android.tools.r8.residualsignature","signature":"(Z)Landroidx/core/app/a$a;"}
@@ -43246,23 +43248,25 @@ androidx.core.app.NotificationCompat$Builder -> androidx.core.app.a$a:
     5:11:androidx.core.app.NotificationCompat$Builder setAutoCancel(boolean):1863 -> b
     12:18:void setFlag(int,boolean):1922:1922 -> b
     12:18:androidx.core.app.NotificationCompat$Builder setAutoCancel(boolean):1863 -> b
-    1:3:androidx.core.app.NotificationCompat$Builder setContentIntent(android.app.PendingIntent):1621:1621 -> c
+    1:3:androidx.core.app.NotificationCompat$Builder setColor(int):2243:2243 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(I)Landroidx/core/app/a$a;"}
+    1:3:androidx.core.app.NotificationCompat$Builder setContentIntent(android.app.PendingIntent):1621:1621 -> d
       # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/app/PendingIntent;)Landroidx/core/app/a$a;"}
-    3:11:java.lang.CharSequence limitCharSequenceLength(java.lang.CharSequence):2622:2622 -> d
-    3:11:androidx.core.app.NotificationCompat$Builder setContentText(java.lang.CharSequence):1476 -> d
-      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/CharSequence;)Landroidx/core/app/a$a;"}
-    12:15:java.lang.CharSequence limitCharSequenceLength(java.lang.CharSequence):2623:2623 -> d
-    12:15:androidx.core.app.NotificationCompat$Builder setContentText(java.lang.CharSequence):1476 -> d
-    16:18:androidx.core.app.NotificationCompat$Builder setContentText(java.lang.CharSequence):1476:1476 -> d
     3:11:java.lang.CharSequence limitCharSequenceLength(java.lang.CharSequence):2622:2622 -> e
-    3:11:androidx.core.app.NotificationCompat$Builder setContentTitle(java.lang.CharSequence):1468 -> e
+    3:11:androidx.core.app.NotificationCompat$Builder setContentText(java.lang.CharSequence):1476 -> e
       # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/CharSequence;)Landroidx/core/app/a$a;"}
     12:15:java.lang.CharSequence limitCharSequenceLength(java.lang.CharSequence):2623:2623 -> e
-    12:15:androidx.core.app.NotificationCompat$Builder setContentTitle(java.lang.CharSequence):1468 -> e
-    16:18:androidx.core.app.NotificationCompat$Builder setContentTitle(java.lang.CharSequence):1468:1468 -> e
-    1:3:androidx.core.app.NotificationCompat$Builder setPriority(int):1949:1949 -> f
+    12:15:androidx.core.app.NotificationCompat$Builder setContentText(java.lang.CharSequence):1476 -> e
+    16:18:androidx.core.app.NotificationCompat$Builder setContentText(java.lang.CharSequence):1476:1476 -> e
+    3:11:java.lang.CharSequence limitCharSequenceLength(java.lang.CharSequence):2622:2622 -> f
+    3:11:androidx.core.app.NotificationCompat$Builder setContentTitle(java.lang.CharSequence):1468 -> f
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/CharSequence;)Landroidx/core/app/a$a;"}
+    12:15:java.lang.CharSequence limitCharSequenceLength(java.lang.CharSequence):2623:2623 -> f
+    12:15:androidx.core.app.NotificationCompat$Builder setContentTitle(java.lang.CharSequence):1468 -> f
+    16:18:androidx.core.app.NotificationCompat$Builder setContentTitle(java.lang.CharSequence):1468:1468 -> f
+    1:3:androidx.core.app.NotificationCompat$Builder setPriority(int):1949:1949 -> g
       # {"id":"com.android.tools.r8.residualsignature","signature":"(I)Landroidx/core/app/a$a;"}
-    1:5:androidx.core.app.NotificationCompat$Builder setSmallIcon(int):1421:1421 -> g
+    1:5:androidx.core.app.NotificationCompat$Builder setSmallIcon(int):1421:1421 -> h
       # {"id":"com.android.tools.r8.residualsignature","signature":"(I)Landroidx/core/app/a$a;"}
 androidx.core.app.NotificationCompatBuilder -> R8$$REMOVED$$CLASS$$27:
 # {"id":"sourceFile","fileName":"NotificationCompatBuilder.java"}

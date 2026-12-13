@@ -55,6 +55,14 @@
                     android:textColor="@color/auth_secondary_text"
                     android:textSize="14sp" />
 
+                <TextView
+                    android:id="@+id/profileRegistrationDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/auth_secondary_text"
+                    android:textSize="13sp" />
+
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
@@ -109,6 +117,42 @@
                     android:layout_marginTop="3dp"
                     android:textColor="@color/auth_text"
                     android:textSize="16sp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/profileEditButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/profile_edit"
+                    android:textAllCaps="false"
+                    app:backgroundTint="@color/auth_blue"
+                    app:cornerRadius="14dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/profileHistoryButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/profile_history"
+                    android:textAllCaps="false" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/profileExportButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/profile_export"
+                    android:textAllCaps="false" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/profile_local_data_notice"
+                    android:textColor="@color/auth_secondary_text"
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/profileError"

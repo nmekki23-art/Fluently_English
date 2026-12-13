@@ -18,6 +18,7 @@ import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
 import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.PlacementTestProgress;
 import com.miashs.fluentlyenglish.data.entity.PlacementTestResult;
+import com.miashs.fluentlyenglish.learning.LearningProgressionService;
 import com.miashs.fluentlyenglish.learning.PlacementQuestion;
 import com.miashs.fluentlyenglish.learning.PlacementQuestionBank;
 import com.miashs.fluentlyenglish.learning.PlacementScoring;
@@ -33,6 +34,7 @@ import java.util.Map;
 public class PlacementTestActivity extends AppCompatActivity {
 
     public static final String EXTRA_RETAKE = "placement_retake";
+    public static final String EXTRA_REASSESSMENT = "placement_reassessment";
     private static final String STATE_INDEX = "placement_question_index";
     private static final String STATE_ANSWERS = "placement_answers";
     private static final String TAG = "PlacementTestActivity";
@@ -261,6 +263,59 @@ public class PlacementTestActivity extends AppCompatActivity {
         submitting = true;
         nextButton.setEnabled(false);
         previousButton.setEnabled(false);
+        if (getIntent().getBooleanExtra(EXTRA_REASSESSMENT, false)) {
+            prepareReassessmentDecision(score);
+            return;
+        }
+        persistPlacementResult(score, false, false);
+    }
+
+    private void prepareReassessmentDecision(PlacementScoring.Result score) {
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                Learner learner = database.learnerDao().getById(learnerId);
+                if (learner == null || Learner.LEVEL_UNASSESSED.equals(learner.getLevel())
+                        || !LearningProgressionService.shouldOfferReassessment(
+                        database.learnerPerformanceHistoryDao().getRecentForLevel(
+                                learnerId, learner.getLevel(), 3))) {
+                    throw new IllegalStateException("A reassessment is not available.");
+                }
+                String currentLevel = learner.getLevel();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    androidx.appcompat.app.AlertDialog dialog =
+                            new androidx.appcompat.app.AlertDialog.Builder(this)
+                                    .setTitle(R.string.reassessment_confirm_title)
+                                    .setMessage(getString(R.string.reassessment_confirm_message,
+                                            score.getLevel(), currentLevel))
+                                    .setPositiveButton(R.string.reassessment_apply_level,
+                                            (dialogInterface, which) ->
+                                                    persistPlacementResult(score, true, true))
+                                    .setNegativeButton(R.string.reassessment_keep_current,
+                                            (dialogInterface, which) ->
+                                                    persistPlacementResult(score, true, false))
+                                    .setOnCancelListener(dialogInterface -> resetSubmitState())
+                                    .create();
+                    dialog.show();
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not prepare explicit learner reassessment.", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        resetSubmitState();
+                        Toast.makeText(this, R.string.reassessment_unavailable,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void persistPlacementResult(PlacementScoring.Result score, boolean reassessment,
+                                        boolean applyLevelChange) {
         try {
             JSONArray answersJson = new JSONArray();
             for (int answer : answers) {
@@ -282,15 +337,15 @@ public class PlacementTestActivity extends AppCompatActivity {
                     AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
                     long resultId = database.runInTransaction(() -> {
                         long insertedId = database.placementTestResultDao().insert(result);
-                        Learner learner = database.learnerDao().getById(learnerId);
-                        if (learner == null) {
-                            throw new IllegalStateException("Learner account no longer exists.");
+                        if (reassessment) {
+                            LearningProgressionService.recordReassessment(
+                                    database, learnerId, score.getLevel(), (int) insertedId,
+                                    score.getPercentage(), applyLevelChange);
+                        } else {
+                            LearningProgressionService.recordInitialPlacement(
+                                    database, learnerId, score.getLevel(), (int) insertedId,
+                                    score.getPercentage());
                         }
-                        database.learnerDao().update(new Learner(
-                                learner.getLearnerId(), learner.getName(), learner.getAge(),
-                                score.getLevel(), learner.getEmail(), learner.getPasswordHash(),
-                                learner.getPasswordSalt(), learner.getRole(),
-                                learner.getPreferredLanguage(), learner.getCreatedAt()));
                         database.placementTestProgressDao().deleteByLearner(learnerId);
                         return insertedId;
                     });
@@ -303,12 +358,10 @@ public class PlacementTestActivity extends AppCompatActivity {
                         }
                     });
                 } catch (Exception exception) {
-                    Log.e(TAG, "Could not persist placement result.", exception);
+                    Log.e(TAG, "Could not persist placement or reassessment result.", exception);
                     runOnUiThread(() -> {
                         if (!isFinishing() && !isDestroyed()) {
-                            submitting = false;
-                            nextButton.setEnabled(true);
-                            previousButton.setEnabled(true);
+                            resetSubmitState();
                             Toast.makeText(this, R.string.placement_save_error,
                                     Toast.LENGTH_LONG).show();
                         }
@@ -317,10 +370,14 @@ public class PlacementTestActivity extends AppCompatActivity {
             });
         } catch (JSONException exception) {
             Log.e(TAG, "Could not encode placement result.", exception);
-            submitting = false;
-            nextButton.setEnabled(true);
-            previousButton.setEnabled(true);
+            resetSubmitState();
             Toast.makeText(this, R.string.placement_save_error, Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void resetSubmitState() {
+        submitting = false;
+        nextButton.setEnabled(true);
+        previousButton.setEnabled(true);
     }
 }

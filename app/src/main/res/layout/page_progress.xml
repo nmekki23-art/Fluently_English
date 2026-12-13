@@ -36,6 +36,26 @@
                 android:textColor="@color/auth_secondary_text"
                 android:textSize="15sp" />
 
+            <TextView
+                android:id="@+id/progressPerformanceFeedback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@color/dashboard_surface"
+                android:padding="14dp"
+                android:textColor="@color/auth_text"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/progressReassessmentButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="@string/performance_reassessment"
+                android:textAllCaps="false"
+                android:visibility="gone" />
+
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

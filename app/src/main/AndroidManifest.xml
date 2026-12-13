@@ -20,6 +20,10 @@
             android:name=".TeacherDashboardActivity"
             android:exported="false" />
         <activity
+            android:name=".AdvancementTestActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".SettingsActivity"
             android:exported="false" />
         <activity

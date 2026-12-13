@@ -11,8 +11,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.miashs.fluentlyenglish.data.dao.ExerciseDao;
 import com.miashs.fluentlyenglish.data.dao.ExerciseAttemptDao;
 import com.miashs.fluentlyenglish.data.dao.DeletedSeedLessonDao;
+import com.miashs.fluentlyenglish.data.dao.AdvancementTestAttemptDao;
+import com.miashs.fluentlyenglish.data.dao.AdvancementTestDao;
+import com.miashs.fluentlyenglish.data.dao.AdvancementTestQuestionDao;
 import com.miashs.fluentlyenglish.data.dao.FavoriteDao;
 import com.miashs.fluentlyenglish.data.dao.LearnerDao;
+import com.miashs.fluentlyenglish.data.dao.LearnerLevelHistoryDao;
+import com.miashs.fluentlyenglish.data.dao.LearnerLevelProgressDao;
+import com.miashs.fluentlyenglish.data.dao.LearnerPerformanceHistoryDao;
 import com.miashs.fluentlyenglish.data.dao.LearningGoalDao;
 import com.miashs.fluentlyenglish.data.dao.LessonDao;
 import com.miashs.fluentlyenglish.data.dao.LessonProgressDao;
@@ -27,8 +33,14 @@ import com.miashs.fluentlyenglish.data.dao.PlacementTestProgressDao;
 import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
 import com.miashs.fluentlyenglish.data.entity.DeletedSeedLesson;
+import com.miashs.fluentlyenglish.data.entity.AdvancementTest;
+import com.miashs.fluentlyenglish.data.entity.AdvancementTestAttempt;
+import com.miashs.fluentlyenglish.data.entity.AdvancementTestQuestion;
 import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
+import com.miashs.fluentlyenglish.data.entity.LearnerLevelHistory;
+import com.miashs.fluentlyenglish.data.entity.LearnerLevelProgress;
+import com.miashs.fluentlyenglish.data.entity.LearnerPerformanceHistory;
 import com.miashs.fluentlyenglish.data.entity.LearningGoal;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
@@ -58,10 +70,16 @@ import com.miashs.fluentlyenglish.data.entity.PlacementTestProgress;
                 StudyReminderPreference.class,
                 DeletedSeedLesson.class,
                 PlacementTestResult.class,
-                PlacementTestProgress.class
+                PlacementTestProgress.class,
+                LearnerLevelHistory.class,
+                LearnerLevelProgress.class,
+                AdvancementTest.class,
+                AdvancementTestAttempt.class,
+                AdvancementTestQuestion.class,
+                LearnerPerformanceHistory.class
         },
-        version = 5,
-        exportSchema = false
+        version = 6,
+        exportSchema = true
 )
 public abstract class AppDatabase extends RoomDatabase {
 
@@ -146,6 +164,154 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `learner_level_history` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`learnerId` INTEGER NOT NULL, `previousLevel` TEXT, "
+                    + "`newLevel` TEXT NOT NULL, `changeType` TEXT NOT NULL, "
+                    + "`assessmentAttemptId` INTEGER, `score` INTEGER, "
+                    + "`changedAt` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_learner_level_history_learnerId` "
+                    + "ON `learner_level_history` (`learnerId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_learner_level_history_learnerId_changedAt` "
+                    + "ON `learner_level_history` (`learnerId`, `changedAt`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `learner_level_progress` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`learnerId` INTEGER NOT NULL, `level` TEXT NOT NULL, "
+                    + "`totalRequiredLessons` INTEGER NOT NULL, "
+                    + "`completedLessons` INTEGER NOT NULL, "
+                    + "`completionPercentage` INTEGER NOT NULL, "
+                    + "`advancementTestUnlocked` INTEGER NOT NULL, "
+                    + "`advancementTestPassed` INTEGER NOT NULL, "
+                    + "`bestAdvancementScore` INTEGER NOT NULL, "
+                    + "`startedAt` INTEGER NOT NULL, `completedAt` INTEGER, "
+                    + "`status` TEXT NOT NULL, "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_learner_level_progress_learnerId` "
+                    + "ON `learner_level_progress` (`learnerId`)");
+            database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS "
+                    + "`index_learner_level_progress_learnerId_level` "
+                    + "ON `learner_level_progress` (`learnerId`, `level`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `advancement_tests` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`sourceLevel` TEXT NOT NULL, `targetLevel` TEXT NOT NULL, "
+                    + "`passingScore` INTEGER NOT NULL, `active` INTEGER NOT NULL)");
+            database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS "
+                    + "`index_advancement_tests_sourceLevel` "
+                    + "ON `advancement_tests` (`sourceLevel`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `advancement_test_questions` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`advancementTestId` INTEGER NOT NULL, "
+                    + "`questionType` TEXT NOT NULL, `prompt` TEXT NOT NULL, "
+                    + "`optionsJson` TEXT NOT NULL, `correctAnswer` TEXT NOT NULL, "
+                    + "`explanation` TEXT NOT NULL, `skillCategory` TEXT NOT NULL, "
+                    + "`position` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`advancementTestId`) REFERENCES `advancement_tests`(`id`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS "
+                    + "`index_advancement_test_questions_advancementTestId_position` "
+                    + "ON `advancement_test_questions` (`advancementTestId`, `position`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `advancement_test_attempts` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`learnerId` INTEGER NOT NULL, `advancementTestId` INTEGER NOT NULL, "
+                    + "`score` INTEGER NOT NULL, `totalQuestions` INTEGER NOT NULL, "
+                    + "`correctAnswers` INTEGER NOT NULL, `passed` INTEGER NOT NULL, "
+                    + "`answersJson` TEXT NOT NULL, `attemptedAt` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE, "
+                    + "FOREIGN KEY(`advancementTestId`) REFERENCES `advancement_tests`(`id`) "
+                    + "ON UPDATE NO ACTION ON DELETE RESTRICT)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_advancement_test_attempts_learnerId` "
+                    + "ON `advancement_test_attempts` (`learnerId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_advancement_test_attempts_advancementTestId` "
+                    + "ON `advancement_test_attempts` (`advancementTestId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_advancement_test_attempts_learnerId_attemptedAt` "
+                    + "ON `advancement_test_attempts` (`learnerId`, `attemptedAt`)");
+
+            database.execSQL("CREATE TABLE IF NOT EXISTS `learner_performance_history` ("
+                    + "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`learnerId` INTEGER NOT NULL, `level` TEXT NOT NULL, "
+                    + "`assessmentType` TEXT NOT NULL, `assessmentId` INTEGER NOT NULL, "
+                    + "`score` INTEGER NOT NULL, `skillCategory` TEXT NOT NULL, "
+                    + "`createdAt` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_learner_performance_history_learnerId_createdAt` "
+                    + "ON `learner_performance_history` (`learnerId`, `createdAt`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_learner_performance_history_learnerId_level_skillCategory` "
+                    + "ON `learner_performance_history` "
+                    + "(`learnerId`, `level`, `skillCategory`)");
+
+            database.execSQL("INSERT OR IGNORE INTO `learner_level_progress` "
+                    + "(`learnerId`, `level`, `totalRequiredLessons`, `completedLessons`, "
+                    + "`completionPercentage`, `advancementTestUnlocked`, "
+                    + "`advancementTestPassed`, `bestAdvancementScore`, `startedAt`, "
+                    + "`completedAt`, `status`) "
+                    + "SELECT l.`learnerId`, lessons.`level`, COUNT(lessons.`lessonId`), "
+                    + "SUM(CASE WHEN progress.`completed` = 1 THEN 1 ELSE 0 END), "
+                    + "CASE WHEN COUNT(lessons.`lessonId`) = 0 THEN 0 ELSE "
+                    + "CAST(SUM(CASE WHEN progress.`completed` = 1 THEN 1 ELSE 0 END) "
+                    + "* 100 / COUNT(lessons.`lessonId`) AS INTEGER) END, "
+                    + "CASE WHEN COUNT(lessons.`lessonId`) > 0 AND "
+                    + "SUM(CASE WHEN progress.`completed` = 1 THEN 1 ELSE 0 END) "
+                    + "= COUNT(lessons.`lessonId`) THEN 1 ELSE 0 END, "
+                    + "0, 0, COALESCE(MIN(progress.`lastViewedAt`), l.`createdAt`), "
+                    + "CASE WHEN COUNT(lessons.`lessonId`) > 0 AND "
+                    + "SUM(CASE WHEN progress.`completed` = 1 THEN 1 ELSE 0 END) "
+                    + "= COUNT(lessons.`lessonId`) THEN "
+                    + "MAX(CASE WHEN progress.`completed` = 1 "
+                    + "THEN progress.`completedAt` END) ELSE NULL END, "
+                    + "CASE WHEN COUNT(lessons.`lessonId`) > 0 AND "
+                    + "SUM(CASE WHEN progress.`completed` = 1 THEN 1 ELSE 0 END) "
+                    + "= COUNT(lessons.`lessonId`) THEN 'READY' ELSE 'ACTIVE' END "
+                    + "FROM `learners` l JOIN `lessons` lessons ON lessons.`published` = 1 "
+                    + "LEFT JOIN `lesson_progress` progress ON "
+                    + "progress.`learnerId` = l.`learnerId` "
+                    + "AND progress.`lessonId` = lessons.`lessonId` "
+                    + "WHERE lessons.`level` IN ('A1', 'A2', 'B1', 'B2') "
+                    + "AND lessons.`languageCode` = 'en' "
+                    + "GROUP BY l.`learnerId`, lessons.`level`");
+
+            database.execSQL("INSERT OR IGNORE INTO `learner_level_progress` "
+                    + "(`learnerId`, `level`, `totalRequiredLessons`, `completedLessons`, "
+                    + "`completionPercentage`, `advancementTestUnlocked`, "
+                    + "`advancementTestPassed`, `bestAdvancementScore`, `startedAt`, "
+                    + "`completedAt`, `status`) "
+                    + "SELECT `learnerId`, `level`, 0, 0, 0, 0, 0, 0, `createdAt`, NULL, "
+                    + "'ACTIVE' FROM `learners` "
+                    + "WHERE `level` IN ('A1', 'A2', 'B1', 'B2')");
+
+            database.execSQL("INSERT INTO `learner_level_history` "
+                    + "(`learnerId`, `previousLevel`, `newLevel`, `changeType`, "
+                    + "`assessmentAttemptId`, `score`, `changedAt`) "
+                    + "SELECT `learnerId`, NULL, `level`, 'INITIAL_PLACEMENT', NULL, NULL, "
+                    + "`createdAt` FROM `learners` "
+                    + "WHERE `level` IN ('A1', 'A2', 'B1', 'B2')");
+
+            database.execSQL("INSERT OR IGNORE INTO `advancement_tests` "
+                    + "(`sourceLevel`, `targetLevel`, `passingScore`, `active`) VALUES "
+                    + "('A1', 'A2', 80, 1), ('A2', 'B1', 80, 1), "
+                    + "('B1', 'B2', 80, 1), ('B2', 'COMPLETED', 80, 1)");
+        }
+    };
+
     private static volatile AppDatabase instance;
 
     public abstract LearnerDao learnerDao();
@@ -180,6 +346,18 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract PlacementTestProgressDao placementTestProgressDao();
 
+    public abstract LearnerLevelHistoryDao learnerLevelHistoryDao();
+
+    public abstract LearnerLevelProgressDao learnerLevelProgressDao();
+
+    public abstract AdvancementTestDao advancementTestDao();
+
+    public abstract AdvancementTestQuestionDao advancementTestQuestionDao();
+
+    public abstract AdvancementTestAttemptDao advancementTestAttemptDao();
+
+    public abstract LearnerPerformanceHistoryDao learnerPerformanceHistoryDao();
+
     public static AppDatabase getDatabase(Context context) {
         if (instance == null) {
             synchronized (AppDatabase.class) {
@@ -189,7 +367,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             AppDatabase.class,
                             "fluently_english_database"
                     ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
-                            MIGRATION_4_5).build();
+                            MIGRATION_4_5, MIGRATION_5_6).build();
                 }
             }
         }

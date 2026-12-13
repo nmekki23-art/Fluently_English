@@ -1,19 +1,25 @@
 package com.miashs.fluentlyenglish;
 
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -22,6 +28,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.miashs.fluentlyenglish.auth.SessionManager;
 import com.miashs.fluentlyenglish.auth.TeacherAuthorization;
+import com.miashs.fluentlyenglish.data.database.AdvancementTestSeeder;
 import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
 import com.miashs.fluentlyenglish.data.database.LessonContentSeeder;
@@ -29,6 +36,10 @@ import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
 import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
+import com.miashs.fluentlyenglish.data.entity.LearnerLevelHistory;
+import com.miashs.fluentlyenglish.data.entity.LearnerLevelProgress;
+import com.miashs.fluentlyenglish.data.entity.AdvancementTest;
+import com.miashs.fluentlyenglish.data.entity.LearnerLevelProgress;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.PlacementTestResult;
@@ -37,6 +48,7 @@ import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.StudyReminderPreference;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 import com.miashs.fluentlyenglish.learning.LearningProgressSummary;
+import com.miashs.fluentlyenglish.learning.LearningProgressionService;
 import com.miashs.fluentlyenglish.reminders.ReminderNotifications;
 import com.miashs.fluentlyenglish.reminders.ReminderScheduler;
 
@@ -53,6 +65,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -70,10 +85,13 @@ public class MainActivity extends AppCompatActivity {
     private int selectedTab = R.id.nav_home;
     private String learnerName = "";
     private String selectedLevel;
+    private String assignedLevel;
     private int activeLessonId = -1;
     private boolean learnerReady;
     private boolean lessonSeedFailed;
     private androidx.activity.OnBackPressedCallback lessonBackCallback;
+    private ActivityResultLauncher<String> exportDocumentLauncher;
+    private String pendingExportJson;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,6 +105,9 @@ public class MainActivity extends AppCompatActivity {
         });
 
         sessionManager = new SessionManager(this);
+        exportDocumentLauncher = registerForActivityResult(
+                new ActivityResultContracts.CreateDocument("application/json"),
+                this::writeExport);
         ReminderNotifications.createChannel(this);
         bottomNavigation = findViewById(R.id.bottomNavigation);
         contentContainer = findViewById(R.id.contentContainer);
@@ -116,7 +137,8 @@ public class MainActivity extends AppCompatActivity {
                 if (activeLessonId > 0) {
                     activeLessonId = -1;
                 } else {
-                    selectedLevel = null;
+                    bottomNavigation.setSelectedItemId(R.id.nav_home);
+                    return;
                 }
                 updateLessonBackHandler();
                 renderLessonsPage();
@@ -140,6 +162,7 @@ public class MainActivity extends AppCompatActivity {
                 if (learner != null) {
                     try {
                         LessonContentSeeder.seedIfNeeded(database);
+                        AdvancementTestSeeder.seedIfNeeded(database);
                     } catch (Exception seedException) {
                         lessonSeedFailed = true;
                         Log.e(TAG, "Could not seed built-in lessons.", seedException);
@@ -173,6 +196,15 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     learnerName = learner.getName() == null ? "" : learner.getName().trim();
+                    assignedLevel = learner.getLevel();
+                    if (Learner.LEVEL_UNASSESSED.equals(assignedLevel)) {
+                        startActivity(new Intent(this, PlacementIntroActivity.class));
+                        finish();
+                        return;
+                    }
+                    if (isLearningLevel(assignedLevel)) {
+                        selectedLevel = assignedLevel;
+                    }
                     learnerReady = true;
                     bottomNavigation.setEnabled(true);
                     settingsButton.setEnabled(true);
@@ -220,8 +252,42 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (learnerReady && bottomNavigation != null) {
-            showSelectedPage();
+            int learnerId = sessionManager.getCurrentLearnerId();
+            DatabaseExecutor.get().execute(() -> {
+                try {
+                    Learner learner = AppDatabase.getDatabase(getApplicationContext())
+                            .learnerDao().getById(learnerId);
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed() || learner == null) {
+                            return;
+                        }
+                        if (Learner.LEVEL_UNASSESSED.equals(learner.getLevel())) {
+                            startActivity(new Intent(this, PlacementIntroActivity.class));
+                            finish();
+                            return;
+                        }
+                        if (isLearningLevel(learner.getLevel())
+                                && !learner.getLevel().equals(assignedLevel)) {
+                            assignedLevel = learner.getLevel();
+                            selectedLevel = assignedLevel;
+                            activeLessonId = -1;
+                        }
+                        showSelectedPage();
+                    });
+                } catch (Exception exception) {
+                    Log.e(TAG, "Could not refresh learner progression.", exception);
+                }
+            });
         }
+    }
+
+    private static boolean isLearningLevel(String level) {
+        for (String supported : LEARNING_LEVELS) {
+            if (supported.equals(level)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void showSelectedPage() {
@@ -345,6 +411,12 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderLessonsPage() {
+        if (!isLearningLevel(assignedLevel)) {
+            startActivity(new Intent(this, PlacementIntroActivity.class));
+            finish();
+            return;
+        }
+        selectedLevel = assignedLevel;
         int layoutId = activeLessonId > 0
                 ? R.layout.page_lesson_detail
                 : selectedLevel != null ? R.layout.page_level_lessons : R.layout.page_lessons;
@@ -365,12 +437,8 @@ public class MainActivity extends AppCompatActivity {
         int[] levelCardIds = {R.id.levelA1, R.id.levelA2, R.id.levelB1, R.id.levelB2};
         for (int index = 0; index < LEARNING_LEVELS.length; index++) {
             String level = LEARNING_LEVELS[index];
-            page.findViewById(levelCardIds[index]).setOnClickListener(view -> {
-                selectedLevel = level;
-                activeLessonId = -1;
-                updateLessonBackHandler();
-                renderLessonsPage();
-            });
+            page.findViewById(levelCardIds[index]).setVisibility(
+                    level.equals(assignedLevel) ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -381,11 +449,8 @@ public class MainActivity extends AppCompatActivity {
         badge.setText(level);
         title.setText(levelTitle(level));
         description.setText(levelDescription(level));
-        page.findViewById(R.id.levelBackButton).setOnClickListener(view -> {
-            selectedLevel = null;
-            updateLessonBackHandler();
-            renderLessonsPage();
-        });
+        page.findViewById(R.id.levelBackButton).setOnClickListener(view ->
+                bottomNavigation.setSelectedItemId(R.id.nav_home));
 
         ProgressBar loading = page.findViewById(R.id.lessonListLoading);
         View empty = page.findViewById(R.id.lessonListEmpty);
@@ -395,6 +460,11 @@ public class MainActivity extends AppCompatActivity {
         View quizCard = page.findViewById(R.id.levelQuizCard);
         TextView quizStatus = page.findViewById(R.id.levelQuizStatus);
         View openQuizButton = page.findViewById(R.id.openLevelQuizButton);
+        View advancementCard = page.findViewById(R.id.advancementCard);
+        TextView advancementStatus = page.findViewById(R.id.advancementStatus);
+        View advancementButton = page.findViewById(R.id.openAdvancementButton);
+        TextView levelProgressText = page.findViewById(R.id.levelProgressText);
+        ProgressBar levelProgressBar = page.findViewById(R.id.levelProgressBar);
         int learnerId = sessionManager.getCurrentLearnerId();
 
         if (lessonSeedFailed) {
@@ -405,7 +475,26 @@ public class MainActivity extends AppCompatActivity {
         DatabaseExecutor.get().execute(() -> {
             try {
                 AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                Learner authenticatedLearner = database.learnerDao().getById(learnerId);
+                if (authenticatedLearner == null
+                        || !level.equals(authenticatedLearner.getLevel())) {
+                    runOnUiThread(() -> {
+                        if (!isFinishing() && !isDestroyed() && page.getParent() != null
+                                && authenticatedLearner != null
+                                && isLearningLevel(authenticatedLearner.getLevel())) {
+                            assignedLevel = authenticatedLearner.getLevel();
+                            selectedLevel = assignedLevel;
+                            activeLessonId = -1;
+                            renderLessonsPage();
+                        }
+                    });
+                    return;
+                }
                 List<Lesson> lessons = database.lessonDao().getPublished(level, "en");
+                LearnerLevelProgress currentLevelProgress =
+                        LearningProgressionService.refreshLevelProgress(database, learnerId, level);
+                AdvancementTest advancementTest = database.advancementTestDao()
+                        .getForLevel(level);
                 List<LessonProgress> progressRecords =
                         database.lessonProgressDao().getByLearner(learnerId);
                 Quiz levelQuiz = null;
@@ -436,6 +525,31 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     loading.setVisibility(View.GONE);
+                    levelProgressText.setText(getString(R.string.advancement_progress,
+                            currentLevelProgress.getCompletedLessons(),
+                            currentLevelProgress.getTotalRequiredLessons(),
+                            currentLevelProgress.getCompletionPercentage(),
+                            Math.max(0, currentLevelProgress.getTotalRequiredLessons()
+                                    - currentLevelProgress.getCompletedLessons())));
+                    levelProgressBar.setProgress(currentLevelProgress.getCompletionPercentage());
+                    if (advancementTest != null) {
+                        advancementCard.setVisibility(View.VISIBLE);
+                        if (currentLevelProgress.isAdvancementTestPassed()) {
+                            advancementStatus.setText("B2".equals(level)
+                                    ? R.string.advancement_final : R.string.advancement_passed);
+                            advancementButton.setVisibility(View.GONE);
+                        } else if (currentLevelProgress.isAdvancementTestUnlocked()) {
+                            advancementStatus.setText(R.string.advancement_ready);
+                            advancementButton.setVisibility(View.VISIBLE);
+                            advancementButton.setEnabled(true);
+                            advancementButton.setOnClickListener(view -> startActivity(
+                                    new Intent(this, AdvancementTestActivity.class)));
+                        } else {
+                            advancementStatus.setText(R.string.advancement_locked);
+                            advancementButton.setVisibility(View.VISIBLE);
+                            advancementButton.setEnabled(false);
+                        }
+                    }
                     if (selectedQuiz != null) {
                         quizCard.setVisibility(View.VISIBLE);
                         if (quizAttempts.isEmpty()) {
@@ -516,7 +630,9 @@ public class MainActivity extends AppCompatActivity {
             try {
                 AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
                 Lesson lesson = database.lessonDao().getById(lessonId);
-                if (lesson == null) {
+                Learner learner = database.learnerDao().getById(learnerId);
+                if (lesson == null || learner == null || !lesson.isPublished()
+                        || !lesson.getLevel().equals(learner.getLevel())) {
                     runOnUiThread(() -> showLessonDetailError(page, loading, detailScroll, error));
                     return;
                 }
@@ -682,6 +798,11 @@ public class MainActivity extends AppCompatActivity {
                         ? progress.getCompletedAt() : now;
                 database.lessonProgressDao().save(new LessonProgress(
                         progressId, learnerId, lessonId, true, now, completedAt));
+                Learner learner = database.learnerDao().getById(learnerId);
+                if (learner != null && isLearningLevel(learner.getLevel())) {
+                    LearningProgressionService.refreshLevelProgress(
+                            database, learnerId, learner.getLevel());
+                }
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || page.getParent() == null) {
                         return;
@@ -775,12 +896,39 @@ public class MainActivity extends AppCompatActivity {
                         lessons, progress, exercises,
                         database.exerciseAttemptDao().getByLearner(learnerId),
                         quizzes, database.quizAttemptDao().getByLearner(learnerId));
+                String performanceFeedback = LearningProgressionService.performanceFeedback(
+                        database.learnerPerformanceHistoryDao().getRecentForLevel(
+                                learnerId, assignedLevel, 6));
+                boolean reassessmentRecommended =
+                        LearningProgressionService.shouldOfferReassessment(
+                                database.learnerPerformanceHistoryDao().getRecentForLevel(
+                                        learnerId, assignedLevel, 3));
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || page.getParent() == null) {
                         return;
                     }
                     loading.setVisibility(View.GONE);
                     bindProgressSummary(page, summary);
+                    ((TextView) page.findViewById(R.id.progressPerformanceFeedback))
+                            .setText(getString(R.string.performance_feedback_format,
+                                    getString(performanceLabel(performanceFeedback))));
+                    View reassessmentButton =
+                            page.findViewById(R.id.progressReassessmentButton);
+                    reassessmentButton.setVisibility(reassessmentRecommended
+                            ? View.VISIBLE : View.GONE);
+                    reassessmentButton.setOnClickListener(view ->
+                            new AlertDialog.Builder(this)
+                                    .setTitle(R.string.reassessment_confirm_title)
+                                    .setMessage(R.string.reassessment_offer_message)
+                                    .setPositiveButton(R.string.dialog_ok, (dialog, which) -> {
+                                        Intent intent = new Intent(this,
+                                                PlacementTestActivity.class);
+                                        intent.putExtra(
+                                                PlacementTestActivity.EXTRA_REASSESSMENT, true);
+                                        startActivity(intent);
+                                    })
+                                    .setNegativeButton(R.string.dialog_cancel, null)
+                                    .show());
                     content.setVisibility(View.VISIBLE);
                 });
             } catch (Exception exception) {
@@ -794,6 +942,21 @@ public class MainActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private int performanceLabel(String feedback) {
+        switch (feedback) {
+            case "IMPROVING":
+                return R.string.performance_improving;
+            case "REVISION":
+                return R.string.performance_revision;
+            case "STRONG":
+                return R.string.performance_strong;
+            case "READY":
+                return R.string.performance_ready;
+            default:
+                return R.string.performance_stable;
+        }
     }
 
     private void bindProgressSummary(View page, LearningProgressSummary summary) {
@@ -1029,10 +1192,15 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle(word.getWord())
                 .setMessage(details.toString())
                 .setPositiveButton(R.string.favorite_open_lesson, (dialog, which) -> {
-                    selectedLevel = favorite.lesson.getLevel();
-                    activeLessonId = favorite.lesson.getLessonId();
-                    updateLessonBackHandler();
-                    bottomNavigation.setSelectedItemId(R.id.nav_lessons);
+                    if (favorite.lesson.getLevel().equals(assignedLevel)) {
+                        selectedLevel = assignedLevel;
+                        activeLessonId = favorite.lesson.getLessonId();
+                        updateLessonBackHandler();
+                        bottomNavigation.setSelectedItemId(R.id.nav_lessons);
+                    } else {
+                        Toast.makeText(this, R.string.favorite_previous_level,
+                                Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .show();
@@ -1057,6 +1225,9 @@ public class MainActivity extends AppCompatActivity {
         TextView level = page.findViewById(R.id.profileLevel);
         TextView language = page.findViewById(R.id.profileLanguage);
         TextView error = page.findViewById(R.id.profileError);
+        View editButton = page.findViewById(R.id.profileEditButton);
+        View historyButton = page.findViewById(R.id.profileHistoryButton);
+        View exportButton = page.findViewById(R.id.profileExportButton);
         int learnerId = sessionManager.getCurrentLearnerId();
 
         DatabaseExecutor.get().execute(() -> {
@@ -1064,6 +1235,12 @@ public class MainActivity extends AppCompatActivity {
                 Learner learner = AppDatabase.getDatabase(getApplicationContext())
                         .learnerDao()
                         .getById(learnerId);
+                List<LearnerLevelHistory> history = AppDatabase
+                        .getDatabase(getApplicationContext()).learnerLevelHistoryDao()
+                        .getByLearner(learnerId);
+                List<LearnerLevelProgress> levelProgress = AppDatabase
+                        .getDatabase(getApplicationContext()).learnerLevelProgressDao()
+                        .getByLearner(learnerId);
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || page.getParent() == null) {
                         return;
@@ -1076,6 +1253,12 @@ public class MainActivity extends AppCompatActivity {
                     name.setText(learner.getName());
                     email.setText(learner.getEmail());
                     age.setText(getString(R.string.profile_age_value, learner.getAge()));
+                    ((TextView) page.findViewById(R.id.profileRegistrationDate)).setText(
+                            getString(R.string.profile_registration_date,
+                                    DateFormat.getDateInstance(DateFormat.MEDIUM,
+                                            Locale.forLanguageTag(
+                                                    AppLanguage.getSavedLanguage(this)))
+                                            .format(new Date(learner.getCreatedAt()))));
                     if (Learner.LEVEL_UNASSESSED.equals(learner.getLevel())) {
                         level.setText(R.string.profile_level_unassessed);
                     } else {
@@ -1084,6 +1267,10 @@ public class MainActivity extends AppCompatActivity {
                     String appLanguage = AppLanguage.getSavedLanguage(this);
                     language.setText(AppLanguage.ARABIC.equals(appLanguage)
                             ? R.string.language_arabic : R.string.language_english);
+                    editButton.setOnClickListener(view -> showProfileEditor(learner));
+                    historyButton.setOnClickListener(view ->
+                            showLevelHistory(history, levelProgress));
+                    exportButton.setOnClickListener(view -> exportLearnerData());
                 });
             } catch (Exception exception) {
                 Log.e(TAG, "Could not load the learner profile.", exception);
@@ -1093,6 +1280,280 @@ public class MainActivity extends AppCompatActivity {
                         error.setVisibility(View.VISIBLE);
                     }
                 });
+            }
+        });
+    }
+
+    private void showProfileEditor(Learner learner) {
+                LinearLayout form = new LinearLayout(this);
+                form.setOrientation(LinearLayout.VERTICAL);
+                int horizontalPadding = Math.round(24 * getResources().getDisplayMetrics().density);
+                form.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+
+                EditText nameInput = new EditText(this);
+                nameInput.setSingleLine(true);
+                nameInput.setHint(R.string.full_name);
+                nameInput.setText(learner.getName());
+                form.addView(nameInput);
+
+                EditText ageInput = new EditText(this);
+                ageInput.setSingleLine(true);
+                ageInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+                ageInput.setHint(R.string.age);
+                ageInput.setText(String.valueOf(learner.getAge()));
+                form.addView(ageInput);
+
+                Spinner languageInput = new Spinner(this);
+                languageInput.setAdapter(new android.widget.ArrayAdapter<>(
+                        this, android.R.layout.simple_spinner_dropdown_item,
+                        getResources().getStringArray(R.array.app_languages)));
+                languageInput.setSelection(AppLanguage.ARABIC.equals(
+                        AppLanguage.getSavedLanguage(this)) ? 1 : 0);
+                form.addView(languageInput);
+
+                AlertDialog dialog = new AlertDialog.Builder(this)
+                        .setTitle(R.string.profile_edit)
+                        .setView(form)
+                        .setNegativeButton(R.string.dialog_cancel, null)
+                        .setPositiveButton(R.string.profile_save, null)
+                        .create();
+                dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener(view -> {
+                            String updatedName = nameInput.getText().toString().trim();
+                            String ageText = ageInput.getText().toString().trim();
+                            int updatedAge;
+                            try {
+                                updatedAge = Integer.parseInt(ageText);
+                            } catch (NumberFormatException exception) {
+                                ageInput.setError(getString(R.string.invalid_age_error));
+                                return;
+                            }
+                            if (updatedName.length() < 2 || updatedName.length() > 80) {
+                                nameInput.setError(getString(R.string.profile_name_invalid));
+                                return;
+                            }
+                            if (updatedAge < 5 || updatedAge > 120) {
+                                ageInput.setError(getString(R.string.invalid_age_error));
+                                return;
+                            }
+                            String languageTag = languageInput.getSelectedItemPosition() == 1
+                                    ? AppLanguage.ARABIC : AppLanguage.ENGLISH;
+                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                            DatabaseExecutor.get().execute(() -> {
+                                try {
+                                    AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                                    Learner current = database.learnerDao().getById(
+                                            sessionManager.getCurrentLearnerId());
+                                    if (current == null || current.getLearnerId() != learner.getLearnerId()) {
+                                        throw new IllegalStateException("Profile is no longer available.");
+                                    }
+                                    Learner updated = new Learner(current.getLearnerId(), updatedName,
+                                            updatedAge, current.getLevel(), current.getEmail(),
+                                            current.getPasswordHash(), current.getPasswordSalt(),
+                                            current.getRole(), languageTag, current.getCreatedAt());
+                                    if (database.learnerDao().update(updated) != 1) {
+                                        throw new IllegalStateException("Profile update did not succeed.");
+                                    }
+                                    runOnUiThread(() -> {
+                                        if (!isFinishing() && !isDestroyed()) {
+                                            dialog.dismiss();
+                                            AppLanguage.setLanguage(this, languageTag);
+                                            learnerName = updatedName;
+                                            showSelectedPage();
+                                            Toast.makeText(this, R.string.profile_saved,
+                                                    Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
+                                } catch (Exception exception) {
+                                    Log.e(TAG, "Could not update learner profile.", exception);
+                                    runOnUiThread(() -> {
+                                        if (!isFinishing() && !isDestroyed()) {
+                                            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                                            Toast.makeText(this, R.string.profile_load_error,
+                                                    Toast.LENGTH_LONG).show();
+                                        }
+                                    });
+                                }
+                            });
+                        }));
+                dialog.show();
+            }
+
+    private void showLevelHistory(List<LearnerLevelHistory> history,
+                                  List<LearnerLevelProgress> levelProgress) {
+                StringBuilder message = new StringBuilder();
+                StringBuilder completedLevels = new StringBuilder();
+                for (LearnerLevelProgress progress : levelProgress) {
+                    if (progress.isAdvancementTestPassed()) {
+                        if (completedLevels.length() > 0) {
+                            completedLevels.append(", ");
+                        }
+                        completedLevels.append(progress.getLevel());
+                    }
+                }
+                message.append(getString(R.string.profile_completed_levels,
+                        completedLevels.length() == 0 ? getString(R.string.profile_history_empty)
+                                : completedLevels.toString()));
+                for (LearnerLevelHistory entry : history) {
+                    String previous = entry.getPreviousLevel() == null
+                            ? getString(R.string.profile_level_unassessed) : entry.getPreviousLevel();
+                    String changedAt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM,
+                            DateFormat.SHORT,
+                            Locale.forLanguageTag(AppLanguage.getSavedLanguage(this)))
+                            .format(new Date(entry.getChangedAt()));
+                    message.append("\n\n").append(getString(R.string.profile_level_history_entry,
+                            previous, entry.getNewLevel(), changedAt));
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.profile_history)
+                        .setMessage(message.toString())
+                        .setPositiveButton(R.string.dialog_ok, null)
+                        .show();
+            }
+
+    private void exportLearnerData() {
+                int learnerId = sessionManager.getCurrentLearnerId();
+                if (learnerId <= 0) {
+                    Toast.makeText(this, R.string.profile_export_error, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                DatabaseExecutor.get().execute(() -> {
+                    try {
+                        AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                        Learner learner = database.learnerDao().getById(learnerId);
+                        if (learner == null) {
+                            throw new IllegalStateException("Learner account no longer exists.");
+                        }
+                        JSONObject export = new JSONObject();
+                        export.put("formatVersion", 1);
+                        JSONObject profile = new JSONObject();
+                        profile.put("name", learner.getName());
+                        profile.put("age", learner.getAge());
+                        profile.put("level", learner.getLevel());
+                        profile.put("preferredLanguage", learner.getPreferredLanguage());
+                        profile.put("registeredAt", learner.getCreatedAt());
+                        export.put("learner", profile);
+
+                        JSONArray levelProgress = new JSONArray();
+                        for (LearnerLevelProgress item :
+                                database.learnerLevelProgressDao().getByLearner(learnerId)) {
+                            JSONObject row = new JSONObject();
+                            row.put("level", item.getLevel());
+                            row.put("totalLessons", item.getTotalRequiredLessons());
+                            row.put("completedLessons", item.getCompletedLessons());
+                            row.put("completionPercentage", item.getCompletionPercentage());
+                            row.put("advancementTestPassed", item.isAdvancementTestPassed());
+                            row.put("bestAdvancementScore", item.getBestAdvancementScore());
+                            row.put("status", item.getStatus());
+                            row.put("startedAt", item.getStartedAt());
+                            row.put("completedAt", item.getCompletedAt());
+                            levelProgress.put(row);
+                        }
+                        export.put("levelProgress", levelProgress);
+
+                        JSONArray levelHistory = new JSONArray();
+                        for (LearnerLevelHistory item :
+                                database.learnerLevelHistoryDao().getByLearner(learnerId)) {
+                            JSONObject row = new JSONObject();
+                            row.put("previousLevel", item.getPreviousLevel());
+                            row.put("newLevel", item.getNewLevel());
+                            row.put("changeType", item.getChangeType());
+                            row.put("score", item.getScore());
+                            row.put("changedAt", item.getChangedAt());
+                            levelHistory.put(row);
+                        }
+                        export.put("levelHistory", levelHistory);
+
+                        JSONArray placements = new JSONArray();
+                        for (PlacementTestResult item :
+                                database.placementTestResultDao().getByLearner(learnerId)) {
+                            JSONObject row = new JSONObject();
+                            row.put("level", item.getLevel());
+                            row.put("score", item.getTotalCount() == 0 ? 0
+                                    : Math.round(item.getCorrectCount() * 100f / item.getTotalCount()));
+                            row.put("completedAt", item.getCompletedAt());
+                            placements.put(row);
+                        }
+                        export.put("placementAttempts", placements);
+
+                        JSONArray quizzes = new JSONArray();
+                        for (QuizAttempt item : database.quizAttemptDao().getByLearner(learnerId)) {
+                            JSONObject row = new JSONObject();
+                            row.put("quizId", item.getQuizId());
+                            row.put("score", item.getScore());
+                            row.put("correctAnswers", item.getCorrectAnswers());
+                            row.put("totalQuestions", item.getTotalQuestions());
+                            row.put("completedAt", item.getCompletedAt());
+                            quizzes.put(row);
+                        }
+                        export.put("quizAttempts", quizzes);
+
+                        JSONArray exercises = new JSONArray();
+                        for (ExerciseAttempt item : database.exerciseAttemptDao()
+                                .getByLearner(learnerId)) {
+                            JSONObject row = new JSONObject();
+                            row.put("exerciseId", item.getExerciseId());
+                            row.put("correct", item.isCorrect());
+                            row.put("completedAt", item.getCompletedAt());
+                            exercises.put(row);
+                        }
+                        export.put("exerciseAttempts", exercises);
+
+                        JSONArray advancementAttempts = new JSONArray();
+                        for (AdvancementTest test : database.advancementTestDao().getAll()) {
+                            for (com.miashs.fluentlyenglish.data.entity.AdvancementTestAttempt item :
+                                    database.advancementTestAttemptDao()
+                                            .getForLearnerAndTest(learnerId, test.getId())) {
+                                JSONObject row = new JSONObject();
+                                row.put("sourceLevel", test.getSourceLevel());
+                                row.put("targetLevel", test.getTargetLevel());
+                                row.put("score", item.getScore());
+                                row.put("passed", item.isPassed());
+                                row.put("attemptedAt", item.getAttemptedAt());
+                                advancementAttempts.put(row);
+                            }
+                        }
+                        export.put("advancementTestAttempts", advancementAttempts);
+                        String json = export.toString(2);
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                pendingExportJson = json;
+                                exportDocumentLauncher.launch("fluently-learning-progress.json");
+                            }
+                        });
+                    } catch (Exception exception) {
+                        Log.e(TAG, "Could not prepare learner data export.", exception);
+                        runOnUiThread(() -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                Toast.makeText(this, R.string.profile_export_error,
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    }
+                });
+            }
+
+    private void writeExport(Uri uri) {
+                String json = pendingExportJson;
+                pendingExportJson = null;
+                if (uri == null || json == null) {
+                    return;
+                }
+                DatabaseExecutor.get().execute(() -> {
+                    try (OutputStream output = getContentResolver().openOutputStream(uri);
+                         OutputStreamWriter writer = output == null ? null
+                                 : new OutputStreamWriter(output, StandardCharsets.UTF_8)) {
+                        if (writer == null) {
+                            throw new IllegalStateException("Could not open the selected export file.");
+                        }
+                        writer.write(json);
+                        writer.flush();
+                        runOnUiThread(() -> Toast.makeText(this, R.string.profile_export_saved,
+                                Toast.LENGTH_SHORT).show());
+                    } catch (Exception exception) {
+                        Log.e(TAG, "Could not write learner data export.", exception);
+                        runOnUiThread(() -> Toast.makeText(this, R.string.profile_export_error,
+                                Toast.LENGTH_LONG).show());
             }
         });
     }
