@@ -9,7 +9,6 @@ import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -60,7 +59,7 @@ public final class LearningProgressSummary {
         Map<String, Integer> completedByLevel = emptyLevelCounts();
         for (Lesson lesson : lessons) {
             lessonsById.put(lesson.getLessonId(), lesson);
-            totalByLevel.put(lesson.getLevel(), totalByLevel.getOrDefault(lesson.getLevel(), 0) + 1);
+            totalByLevel.put(lesson.getLevel(), totalByLevel.get(lesson.getLevel()) + 1);
         }
 
         Set<Integer> completedLessonIds = new HashSet<>();
@@ -71,7 +70,7 @@ public final class LearningProgressSummary {
         }
         for (Integer lessonId : completedLessonIds) {
             String level = lessonsById.get(lessonId).getLevel();
-            completedByLevel.put(level, completedByLevel.getOrDefault(level, 0) + 1);
+            completedByLevel.put(level, completedByLevel.get(level) + 1);
         }
 
         Map<Integer, Exercise> exercisesById = new HashMap<>();
@@ -118,7 +117,8 @@ public final class LearningProgressSummary {
                         ACTIVITY_QUIZ_COMPLETED, quiz.getTitle(), attempt.getCompletedAt()));
             }
         }
-        activities.sort(Comparator.comparingLong(RecentActivity::getTimestamp).reversed());
+        Collections.sort(activities,
+                (left, right) -> Long.compare(right.getTimestamp(), left.getTimestamp()));
         if (activities.size() > RECENT_ACTIVITY_LIMIT) {
             activities = new ArrayList<>(activities.subList(0, RECENT_ACTIVITY_LIMIT));
         }

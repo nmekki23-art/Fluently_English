@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -20,6 +21,7 @@ public final class ReminderNotifications {
 
     public static final String CHANNEL_ID = "study_reminders";
     private static final int NOTIFICATION_ID = 7001;
+    private static final String TAG = "ReminderNotifications";
 
     private ReminderNotifications() {
     }
@@ -48,7 +50,10 @@ public final class ReminderNotifications {
     }
 
     public static void showStudyReminder(Context context, int learnerId) {
-        if (!canPostNotifications(context)) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(
+                context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
             return;
         }
         createChannel(context);
@@ -67,7 +72,12 @@ public final class ReminderNotifications {
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                         .setAutoCancel(true)
                         .setContentIntent(pendingIntent);
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID + learnerId, notification.build());
+        try {
+            NotificationManagerCompat.from(context)
+                    .notify(NOTIFICATION_ID + learnerId, notification.build());
+        } catch (SecurityException exception) {
+            Log.w(TAG, "Notification permission was revoked before delivery.");
+        }
     }
 
     public static Intent createDashboardIntent(Context context) {
