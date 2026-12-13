@@ -1,0 +1,8 @@
+<resources>
+    <item name="teacherEditorTitle" type="id" />
+    <item name="teacherEditorDescription" type="id" />
+    <item name="teacherEditorLevel" type="id" />
+    <item name="teacherEditorExplanation" type="id" />
+    <item name="teacherEditorExamples" type="id" />
+    <item name="teacherEditorVocabulary" type="id" />
+</resources>

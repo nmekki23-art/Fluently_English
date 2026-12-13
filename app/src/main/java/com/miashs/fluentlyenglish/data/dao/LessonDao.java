@@ -33,4 +33,11 @@ public interface LessonDao {
     @Query("SELECT * FROM lessons WHERE createdByLearnerId = :teacherId "
             + "ORDER BY updatedAt DESC")
     List<Lesson> getCreatedBy(int teacherId);
+
+    @Query("SELECT * FROM lessons ORDER BY published DESC, updatedAt DESC")
+    List<Lesson> getAllForTeacher();
+
+    @Query("SELECT * FROM lessons WHERE level = :level AND languageCode = :languageCode "
+            + "ORDER BY createdAt DESC")
+    List<Lesson> getByLevelAndLanguage(String level, String languageCode);
 }

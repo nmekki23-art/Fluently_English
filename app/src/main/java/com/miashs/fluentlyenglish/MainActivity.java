@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.miashs.fluentlyenglish.auth.SessionManager;
+import com.miashs.fluentlyenglish.auth.TeacherAuthorization;
 import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
 import com.miashs.fluentlyenglish.data.database.LessonContentSeeder;
@@ -159,6 +160,11 @@ public class MainActivity extends AppCompatActivity {
                     if (sessionManager.getCurrentLearnerId() != learnerId || learner == null) {
                         sessionManager.clearSession();
                         openLogin();
+                        return;
+                    }
+                    if (TeacherAuthorization.canManageEducation(learner.getRole())) {
+                        startActivity(new Intent(this, TeacherDashboardActivity.class));
+                        finish();
                         return;
                     }
                     learnerName = learner.getName() == null ? "" : learner.getName().trim();
@@ -738,7 +744,8 @@ public class MainActivity extends AppCompatActivity {
         TextView activityEmpty = page.findViewById(R.id.progressActivityEmpty);
         activityList.removeAllViews();
         DateFormat dateFormat = DateFormat.getDateTimeInstance(
-                DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault());
+                DateFormat.MEDIUM, DateFormat.SHORT,
+                Locale.forLanguageTag(AppLanguage.getSavedLanguage(this)));
         for (LearningProgressSummary.RecentActivity activity : summary.getRecentActivities()) {
             View row = LayoutInflater.from(this)
                     .inflate(R.layout.item_progress_activity, activityList, false);
@@ -932,7 +939,7 @@ public class MainActivity extends AppCompatActivity {
                     updateLessonBackHandler();
                     bottomNavigation.setSelectedItemId(R.id.nav_lessons);
                 })
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(R.string.dialog_cancel, null)
                 .show();
     }
 
@@ -975,10 +982,9 @@ public class MainActivity extends AppCompatActivity {
                     email.setText(learner.getEmail());
                     age.setText(getString(R.string.profile_age_value, learner.getAge()));
                     level.setText(learner.getLevel());
-                    String preferredLanguage = learner.getPreferredLanguage();
-                    language.setText(preferredLanguage == null || preferredLanguage.trim().isEmpty()
-                            ? getString(R.string.profile_language_not_set)
-                            : preferredLanguage);
+                    String appLanguage = AppLanguage.getSavedLanguage(this);
+                    language.setText(AppLanguage.ARABIC.equals(appLanguage)
+                            ? R.string.language_arabic : R.string.language_english);
                 });
             } catch (Exception exception) {
                 Log.e(TAG, "Could not load the learner profile.", exception);

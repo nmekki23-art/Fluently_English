@@ -9,6 +9,8 @@ import androidx.room.Update;
 
 import com.miashs.fluentlyenglish.data.entity.Learner;
 
+import java.util.List;
+
 @Dao
 public interface LearnerDao {
 
@@ -26,4 +28,10 @@ public interface LearnerDao {
 
     @Query("SELECT * FROM learners WHERE email = :email LIMIT 1")
     Learner getByEmail(String email);
+
+    @Query("SELECT * FROM learners WHERE role = :role ORDER BY name COLLATE NOCASE")
+    List<Learner> getByRole(String role);
+
+    @Query("SELECT COUNT(*) FROM learners WHERE role = :role")
+    int countByRole(String role);
 }

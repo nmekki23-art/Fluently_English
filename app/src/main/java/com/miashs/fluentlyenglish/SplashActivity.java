@@ -22,6 +22,7 @@ public class SplashActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppLanguage.applySavedLanguage(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_splash);
         handler.postDelayed(openNextScreen, SPLASH_DURATION_MS);

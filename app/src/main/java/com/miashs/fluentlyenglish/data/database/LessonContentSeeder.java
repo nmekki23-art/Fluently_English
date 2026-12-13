@@ -32,9 +32,13 @@ public final class LessonContentSeeder {
         database.runInTransaction(() -> {
             List<SeedLessonId> seededLessons = new ArrayList<>();
             for (SeedLesson seed : lessons()) {
+                if (database.deletedSeedLessonDao().wasDeleted(
+                        seed.level, LANGUAGE_ENGLISH, seed.title)) {
+                    continue;
+                }
                 Lesson existingLesson = null;
                 for (Lesson existing : database.lessonDao()
-                        .getPublished(seed.level, LANGUAGE_ENGLISH)) {
+                        .getByLevelAndLanguage(seed.level, LANGUAGE_ENGLISH)) {
                     if (seed.title.equals(existing.getTitle())) {
                         existingLesson = existing;
                         break;
@@ -150,7 +154,8 @@ public final class LessonContentSeeder {
                 }
             }
             if (first == null) {
-                throw new IllegalStateException("No seed lesson found for level " + level);
+                Log.w(TAG, "No available seed lesson for quiz level " + level + ".");
+                continue;
             }
             String title = level + " Level Check";
             Quiz existingQuiz = null;
@@ -164,11 +169,6 @@ public final class LessonContentSeeder {
                 continue;
             }
 
-            long quizId = database.quizDao().insert(new Quiz(
-                    0, first.lessonId, LANGUAGE_ENGLISH, title, 70));
-            if (quizId <= 0) {
-                throw new IllegalStateException("Could not seed quiz: " + title);
-            }
             List<Vocabulary> words = new ArrayList<>();
             for (SeedLessonId lesson : lessons) {
                 if (level.equals(lesson.level)) {
@@ -176,7 +176,13 @@ public final class LessonContentSeeder {
                 }
             }
             if (words.size() < 4) {
-                throw new IllegalStateException("Not enough vocabulary to seed quiz " + title);
+                Log.w(TAG, "Not enough vocabulary to seed quiz " + title + ".");
+                continue;
+            }
+            long quizId = database.quizDao().insert(new Quiz(
+                    0, first.lessonId, LANGUAGE_ENGLISH, title, 70));
+            if (quizId <= 0) {
+                throw new IllegalStateException("Could not seed quiz: " + title);
             }
             for (int position = 0; position < 4; position++) {
                 Vocabulary target = words.get(position);

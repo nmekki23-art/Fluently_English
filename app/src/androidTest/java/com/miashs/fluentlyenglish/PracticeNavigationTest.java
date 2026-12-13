@@ -59,7 +59,8 @@ public class PracticeNavigationTest {
             Espresso.onView(withId(R.id.practiceSubmitButton))
                     .perform(ViewActions.scrollTo(), click());
             Espresso.onView(withId(R.id.practiceFeedback))
-                    .check(matches(withText(containsString("Correct! Well done."))));
+                    .check(matches(withText(containsString(
+                            learner.context.getString(R.string.answer_correct)))));
             Espresso.onView(withId(R.id.practiceNextButton))
                     .perform(ViewActions.scrollTo(), click());
             waitForView(R.id.resultsPercentage);
@@ -117,7 +118,8 @@ public class PracticeNavigationTest {
 
             Espresso.onView(withId(R.id.resultsBackToLessonsButton)).perform(click());
             Espresso.onView(withId(R.id.levelQuizStatus))
-                    .check(matches(withText(containsString("Latest: 100%"))));
+                    .check(matches(withText(containsString(learner.context.getString(
+                            R.string.quiz_latest_result, 100, 1)))));
         } finally {
             learner.cleanup();
         }
@@ -140,13 +142,16 @@ public class PracticeNavigationTest {
         Espresso.onView(withId(R.id.practiceSubmitButton))
                 .perform(ViewActions.scrollTo(), click());
         Espresso.onView(withId(R.id.practiceFeedback))
-                .check(matches(withText(containsString("Correct! Well done."))));
+                .check(matches(withText(containsString(
+                        InstrumentationRegistry.getInstrumentation().getTargetContext()
+                                .getString(R.string.answer_correct)))));
         Espresso.onView(withId(R.id.practiceNextButton))
                 .perform(ViewActions.scrollTo(), click());
     }
 
     private static TestLearner createLearner() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        AppLanguage.setLanguage(context, AppLanguage.ENGLISH);
         AppDatabase database = AppDatabase.getDatabase(context);
         SessionManager sessionManager = new SessionManager(context);
         sessionManager.clearSession();
@@ -185,7 +190,7 @@ public class PracticeNavigationTest {
                 .get(30, TimeUnit.SECONDS)) {
             exerciseIds.add(exercise.getExerciseId());
         }
-        return new TestLearner(database, sessionManager, (int) id,
+        return new TestLearner(context, database, sessionManager, (int) id,
                 selectedLesson.getLessonId(), selectedQuiz, exerciseIds);
     }
 
@@ -230,6 +235,7 @@ public class PracticeNavigationTest {
     }
 
     private static final class TestLearner {
+        private final Context context;
         private final AppDatabase database;
         private final SessionManager sessionManager;
         private final int id;
@@ -237,8 +243,10 @@ public class PracticeNavigationTest {
         private final Quiz quiz;
         private final List<Integer> exerciseIds;
 
-        private TestLearner(AppDatabase database, SessionManager sessionManager, int id,
+        private TestLearner(Context context, AppDatabase database,
+                            SessionManager sessionManager, int id,
                             int lessonId, Quiz quiz, List<Integer> exerciseIds) {
+            this.context = context;
             this.database = database;
             this.sessionManager = sessionManager;
             this.id = id;

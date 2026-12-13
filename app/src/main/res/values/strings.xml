@@ -193,6 +193,15 @@
     <string name="settings_sign_out_message">You can sign back in anytime to continue learning.</string>
     <string name="settings_version">Fluently English</string>
     <string name="settings_back">Back</string>
+    <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_ok">OK</string>
+    <string name="settings_language">App language</string>
+    <string name="language_english">English</string>
+    <string name="language_arabic">العربية</string>
+    <string-array name="app_languages">
+        <item>@string/language_english</item>
+        <item>@string/language_arabic</item>
+    </string-array>
     <string name="settings_reminders">Study reminders</string>
     <string name="reminder_enable">Daily study reminder</string>
     <string name="reminder_time">Reminder time</string>
@@ -221,5 +230,42 @@
     <string name="reminder_notification_message">A little practice today can make a big difference.</string>
     <string name="reminder_time_picker_title">Choose reminder time</string>
     <string name="reminder_time_format">%1$s</string>
+    <string name="teacher_dashboard_title">Teacher dashboard</string>
+    <string name="teacher_dashboard_welcome">Welcome, %1$s</string>
+    <string name="teacher_total_learners">%1$d learners</string>
+    <string name="teacher_total_lessons">%1$d lessons</string>
+    <string name="teacher_lessons_heading">Lesson management</string>
+    <string name="teacher_learners_heading">Learners</string>
+    <string name="teacher_add_lesson">Create lesson</string>
+    <string name="teacher_no_lessons">No lessons are available.</string>
+    <string name="teacher_no_learners">No learner accounts are registered yet.</string>
+    <string name="teacher_dashboard_error">Teacher data could not be loaded.</string>
+    <string name="teacher_unauthorized">This account is not authorized to manage learning content.</string>
+    <string name="teacher_lesson_published">Published</string>
+    <string name="teacher_lesson_unpublished">Unpublished</string>
+    <string name="teacher_edit">Edit</string>
+    <string name="teacher_delete">Delete</string>
+    <string name="teacher_delete_title">Delete lesson?</string>
+    <string name="teacher_delete_message">“%1$s” and its related practice data will be permanently deleted.</string>
+    <string name="teacher_delete_success">Lesson deleted.</string>
+    <string name="teacher_save_success">Lesson saved.</string>
+    <string name="teacher_save_error">The lesson could not be saved. Check the content and try again.</string>
+    <string name="teacher_lesson_title_hint">Lesson title</string>
+    <string name="teacher_lesson_description_hint">Short description</string>
+    <string name="teacher_lesson_explanation_hint">Lesson explanation (in English)</string>
+    <string name="teacher_lesson_examples_hint">Examples: one per line as English sentence | Arabic translation</string>
+    <string name="teacher_lesson_vocabulary_hint">Vocabulary: one per line as English word | Arabic translation | pronunciation | English example</string>
+    <string name="teacher_lesson_level_hint">Learning level</string>
+    <string name="teacher_editor_required">Enter a title, description, explanation, and valid level.</string>
+    <string name="teacher_examples_invalid">Each example must include English and Arabic text separated by |.</string>
+    <string name="teacher_vocabulary_invalid">Each vocabulary line must include an English word and Arabic translation; optional fields use | separators.</string>
+    <string name="teacher_duplicate_vocabulary">Vocabulary words must be unique.</string>
+    <string name="teacher_learner_detail">%1$s\n%2$s\nLevel: %3$s\nCompleted lessons: %4$d\nQuiz attempts: %5$d\nAverage quiz score: %6$s</string>
+    <string name="teacher_learner_summary">%1$d completed lessons · %2$d quiz attempts · average %3$s</string>
+    <string name="teacher_exercise_count">Completed exercises: %1$d</string>
+    <string name="teacher_learner_progress_title">Learner progress</string>
+    <string name="teacher_no_quiz_scores">No quiz scores yet</string>
+    <string name="teacher_quiz_average">%1$d%%</string>
+    <string name="teacher_quiz_scores">Recent quiz scores: %1$s</string>
     <string name="splash_tagline">Learn English, your way.</string>
 </resources>

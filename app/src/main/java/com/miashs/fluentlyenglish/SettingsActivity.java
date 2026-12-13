@@ -54,6 +54,7 @@ public class SettingsActivity extends AppCompatActivity {
     private MaterialButton reminderTimeButton;
     private MaterialButton reminderSaveButton;
     private MaterialButton reminderPermissionButton;
+    private MaterialButton languageSelector;
     private TextView reminderStatusText;
     private CheckBox[] dayCheckboxes;
     private ActivityResultLauncher<String> notificationPermissionLauncher;
@@ -78,6 +79,7 @@ public class SettingsActivity extends AppCompatActivity {
         reminderTimeButton = findViewById(R.id.reminderTimeButton);
         reminderSaveButton = findViewById(R.id.reminderSaveButton);
         reminderPermissionButton = findViewById(R.id.reminderPermissionButton);
+        languageSelector = findViewById(R.id.languageSelector);
         reminderStatusText = findViewById(R.id.reminderStatusText);
         dayCheckboxes = new CheckBox[DAY_VIEW_IDS.length];
         for (int index = 0; index < DAY_VIEW_IDS.length; index++) {
@@ -94,6 +96,10 @@ public class SettingsActivity extends AppCompatActivity {
         reminderTimeButton.setOnClickListener(view -> showTimePicker());
         reminderSaveButton.setOnClickListener(view -> saveReminderSettings());
         reminderPermissionButton.setOnClickListener(view -> handleNotificationPermissionAction());
+        String currentLanguage = AppLanguage.getSavedLanguage(this);
+        languageSelector.setText(AppLanguage.ARABIC.equals(currentLanguage)
+                ? R.string.language_arabic : R.string.language_english);
+        languageSelector.setOnClickListener(view -> showLanguagePicker());
 
         reminderHour = DEFAULT_HOUR;
         reminderMinute = DEFAULT_MINUTE;
@@ -152,7 +158,23 @@ public class SettingsActivity extends AppCompatActivity {
                     }
                 });
             }
+
         });
+    }
+
+    private void showLanguagePicker() {
+        int selectedLanguage = AppLanguage.ARABIC.equals(AppLanguage.getSavedLanguage(this))
+                ? 1 : 0;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.settings_language)
+                .setSingleChoiceItems(R.array.app_languages, selectedLanguage,
+                        (dialog, selection) -> {
+                            dialog.dismiss();
+                            AppLanguage.setLanguage(this, selection == 1
+                                    ? AppLanguage.ARABIC : AppLanguage.ENGLISH);
+                        })
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show();
     }
 
     private void saveReminderSettings() {
@@ -209,7 +231,7 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void showTimePicker() {
-        new TimePickerDialog(
+        TimePickerDialog dialog = new TimePickerDialog(
                 this,
                 (picker, hour, minute) -> {
                     reminderHour = hour;
@@ -223,7 +245,9 @@ public class SettingsActivity extends AppCompatActivity {
                 reminderHour,
                 reminderMinute,
                 DateFormat.is24HourFormat(this)
-        ).show();
+        );
+        dialog.setTitle(R.string.reminder_time_picker_title);
+        dialog.show();
     }
 
     private void updateTimeButton() {

@@ -28,4 +28,7 @@ public interface VocabularyDao {
     @Query("SELECT * FROM vocabulary WHERE lessonId = :lessonId "
             + "ORDER BY word COLLATE NOCASE")
     List<Vocabulary> getByLesson(int lessonId);
+
+    @Query("DELETE FROM vocabulary WHERE lessonId = :lessonId")
+    int deleteByLesson(int lessonId);
 }

@@ -10,6 +10,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.miashs.fluentlyenglish.data.dao.ExerciseDao;
 import com.miashs.fluentlyenglish.data.dao.ExerciseAttemptDao;
+import com.miashs.fluentlyenglish.data.dao.DeletedSeedLessonDao;
 import com.miashs.fluentlyenglish.data.dao.FavoriteDao;
 import com.miashs.fluentlyenglish.data.dao.LearnerDao;
 import com.miashs.fluentlyenglish.data.dao.LearningGoalDao;
@@ -23,6 +24,7 @@ import com.miashs.fluentlyenglish.data.dao.QuizQuestionDao;
 import com.miashs.fluentlyenglish.data.dao.VocabularyDao;
 import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
+import com.miashs.fluentlyenglish.data.entity.DeletedSeedLesson;
 import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.LearningGoal;
@@ -49,9 +51,10 @@ import com.miashs.fluentlyenglish.data.entity.Vocabulary;
                 LessonProgress.class,
                 Notification.class,
                 LearningGoal.class,
-                StudyReminderPreference.class
+                StudyReminderPreference.class,
+                DeletedSeedLesson.class
         },
-        version = 3,
+        version = 4,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -97,6 +100,18 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `deleted_seed_lessons` ("
+                    + "`level` TEXT NOT NULL, "
+                    + "`languageCode` TEXT NOT NULL, "
+                    + "`title` TEXT NOT NULL, "
+                    + "`deletedAt` INTEGER NOT NULL, "
+                    + "PRIMARY KEY(`level`, `languageCode`, `title`))");
+        }
+    };
+
     private static volatile AppDatabase instance;
 
     public abstract LearnerDao learnerDao();
@@ -123,6 +138,8 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract StudyReminderPreferenceDao studyReminderPreferenceDao();
 
+    public abstract DeletedSeedLessonDao deletedSeedLessonDao();
+
     public abstract LearningGoalDao learningGoalDao();
 
     public static AppDatabase getDatabase(Context context) {
@@ -133,7 +150,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "fluently_english_database"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build();
                 }
             }
         }

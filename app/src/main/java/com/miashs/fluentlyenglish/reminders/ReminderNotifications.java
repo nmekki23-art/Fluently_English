@@ -29,7 +29,7 @@ public final class ReminderNotifications {
             return;
         }
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager == null || manager.getNotificationChannel(CHANNEL_ID) != null) {
+        if (manager == null) {
             return;
         }
         NotificationChannel channel = new NotificationChannel(

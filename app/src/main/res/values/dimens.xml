@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="teacher_editor_horizontal_padding">24dp</dimen>
+    <dimen name="teacher_editor_field_spacing">12dp</dimen>
+</resources>
