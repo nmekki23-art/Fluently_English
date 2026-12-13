@@ -12,6 +12,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -32,15 +33,21 @@ import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
+import com.miashs.fluentlyenglish.learning.LearningProgressSummary;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -396,6 +403,14 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 List<Vocabulary> vocabulary = database.vocabularyDao().getByLesson(lessonId);
+                List<Integer> vocabularyIds = new ArrayList<>();
+                for (Vocabulary word : vocabulary) {
+                    vocabularyIds.add(word.getVocabularyId());
+                }
+                List<Integer> savedVocabularyIds = vocabularyIds.isEmpty()
+                        ? new ArrayList<>()
+                        : database.favoriteDao().getVocabularyIdsByLearner(learnerId,
+                        vocabularyIds);
                 List<Exercise> exercises = database.exerciseDao().getByLesson(lessonId);
                 List<Integer> exerciseIds = new ArrayList<>();
                 for (Exercise exercise : exercises) {
@@ -424,7 +439,7 @@ public class MainActivity extends AppCompatActivity {
                     loading.setVisibility(View.GONE);
                     detailScroll.setVisibility(View.VISIBLE);
                     bindLessonContent(page, lesson, vocabulary, loadedProgress,
-                            exercises, exerciseAttempts);
+                            exercises, exerciseAttempts, new HashSet<>(savedVocabularyIds));
                 });
             } catch (Exception exception) {
                 Log.e(TAG, "Could not load lesson details.", exception);
@@ -435,7 +450,8 @@ public class MainActivity extends AppCompatActivity {
 
     private void bindLessonContent(View page, Lesson lesson, List<Vocabulary> vocabulary,
                                    LessonProgress progress, List<Exercise> exercises,
-                                   List<ExerciseAttempt> exerciseAttempts) {
+                                   List<ExerciseAttempt> exerciseAttempts,
+                                   Set<Integer> favoriteVocabularyIds) {
         ((TextView) page.findViewById(R.id.detailTitle)).setText(lesson.getTitle());
         ((TextView) page.findViewById(R.id.detailDescription)).setText(lesson.getDescription());
         ((TextView) page.findViewById(R.id.detailLevelLabel)).setText(lesson.getLevel());
@@ -493,6 +509,11 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 exampleText.setText(example);
             }
+            Button favoriteButton = wordView.findViewById(R.id.vocabularyFavoriteButton);
+            updateFavoriteButton(favoriteButton,
+                    favoriteVocabularyIds.contains(word.getVocabularyId()));
+            favoriteButton.setOnClickListener(view -> toggleFavorite(
+                    word, favoriteButton, favoriteVocabularyIds));
             vocabularyList.addView(wordView);
         }
         vocabularyEmpty.setVisibility(vocabulary.isEmpty() ? View.VISIBLE : View.GONE);
@@ -602,31 +623,54 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadProgress(View page) {
-        TextView completedCount = page.findViewById(R.id.progressCompletedCount);
-        TextView startedCount = page.findViewById(R.id.progressStartedCount);
-        TextView emptyNote = page.findViewById(R.id.progressEmptyNote);
+        ProgressBar loading = page.findViewById(R.id.progressLoading);
+        View content = page.findViewById(R.id.progressContent);
         TextView error = page.findViewById(R.id.progressError);
+        loading.setVisibility(View.VISIBLE);
+        content.setVisibility(View.GONE);
+        error.setVisibility(View.GONE);
         int learnerId = sessionManager.getCurrentLearnerId();
 
         DatabaseExecutor.get().execute(() -> {
             try {
                 AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                List<Lesson> lessons = new ArrayList<>();
+                for (String level : LEARNING_LEVELS) {
+                    lessons.addAll(database.lessonDao().getPublished(level, "en"));
+                }
                 List<LessonProgress> progress =
                         database.lessonProgressDao().getByLearner(learnerId);
-                int completed = database.lessonProgressDao().countCompletedByLearner(learnerId);
+                List<Exercise> exercises = new ArrayList<>();
+                List<Quiz> quizzes = new ArrayList<>();
+                Map<Integer, Quiz> quizzesById = new HashMap<>();
+                for (Lesson lesson : lessons) {
+                    exercises.addAll(database.exerciseDao().getByLesson(lesson.getLessonId()));
+                    for (Quiz quiz : database.quizDao().getByLesson(
+                            lesson.getLessonId(), "en")) {
+                        if (!quizzesById.containsKey(quiz.getQuizId())) {
+                            quizzesById.put(quiz.getQuizId(), quiz);
+                            quizzes.add(quiz);
+                        }
+                    }
+                }
+                LearningProgressSummary summary = LearningProgressSummary.calculate(
+                        lessons, progress, exercises,
+                        database.exerciseAttemptDao().getByLearner(learnerId),
+                        quizzes, database.quizAttemptDao().getByLearner(learnerId));
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed() || page.getParent() == null) {
                         return;
                     }
-                    completedCount.setText(String.valueOf(completed));
-                    startedCount.setText(String.valueOf(Math.max(0, progress.size() - completed)));
-                    emptyNote.setVisibility(progress.isEmpty() ? View.VISIBLE : View.GONE);
+                    loading.setVisibility(View.GONE);
+                    bindProgressSummary(page, summary);
+                    content.setVisibility(View.VISIBLE);
                 });
             } catch (Exception exception) {
                 Log.e(TAG, "Could not load learning progress.", exception);
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed() && page.getParent() != null) {
-                        emptyNote.setVisibility(View.GONE);
+                        loading.setVisibility(View.GONE);
+                        content.setVisibility(View.GONE);
                         error.setVisibility(View.VISIBLE);
                     }
                 });
@@ -634,10 +678,93 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void bindProgressSummary(View page, LearningProgressSummary summary) {
+        ((TextView) page.findViewById(R.id.progressCompletedCount))
+                .setText(String.valueOf(summary.getCompletedLessons()));
+        ((TextView) page.findViewById(R.id.progressExerciseCount))
+                .setText(String.valueOf(summary.getCompletedExercises()));
+        ((TextView) page.findViewById(R.id.progressQuizAttempts))
+                .setText(String.valueOf(summary.getQuizAttempts()));
+        TextView average = page.findViewById(R.id.progressQuizAverage);
+        average.setText(summary.hasQuizScores()
+                ? getString(R.string.progress_score_percentage, summary.getAverageQuizScore())
+                : getString(R.string.progress_score_unavailable));
+        ((TextView) page.findViewById(R.id.progressOverallPercentage)).setText(
+                getString(R.string.progress_overall_percentage, summary.getOverallPercentage()));
+        ((TextView) page.findViewById(R.id.progressOverallCount)).setText(getString(
+                R.string.progress_overall_count, summary.getCompletedLessons(),
+                summary.getTotalLessons(), summary.getRemainingLessons()));
+        ((ProgressBar) page.findViewById(R.id.progressOverallBar))
+                .setProgress(summary.getOverallPercentage());
+
+        LinearLayout levelList = page.findViewById(R.id.progressLevelList);
+        levelList.removeAllViews();
+        for (String level : LEARNING_LEVELS) {
+            LearningProgressSummary.LevelProgress levelProgress =
+                    summary.getLevelProgress(level);
+            View row = LayoutInflater.from(this)
+                    .inflate(R.layout.item_progress_level, levelList, false);
+            ((TextView) row.findViewById(R.id.progressLevelName)).setText(
+                    getString(R.string.progress_level_name, levelTitle(level), level));
+            ((TextView) row.findViewById(R.id.progressLevelPercentage)).setText(
+                    getString(R.string.progress_overall_percentage,
+                            levelProgress.getPercentage()));
+            ((ProgressBar) row.findViewById(R.id.progressLevelBar))
+                    .setProgress(levelProgress.getPercentage());
+            ((TextView) row.findViewById(R.id.progressLevelCount)).setText(getString(
+                    R.string.progress_level_count, levelProgress.getCompleted(),
+                    levelProgress.getTotal(), levelProgress.getRemaining()));
+            levelList.addView(row);
+        }
+
+        LinearLayout activityList = page.findViewById(R.id.progressActivityList);
+        TextView activityEmpty = page.findViewById(R.id.progressActivityEmpty);
+        activityList.removeAllViews();
+        DateFormat dateFormat = DateFormat.getDateTimeInstance(
+                DateFormat.MEDIUM, DateFormat.SHORT, Locale.getDefault());
+        for (LearningProgressSummary.RecentActivity activity : summary.getRecentActivities()) {
+            View row = LayoutInflater.from(this)
+                    .inflate(R.layout.item_progress_activity, activityList, false);
+            ((TextView) row.findViewById(R.id.activityTitle))
+                    .setText(formatActivityTitle(activity));
+            ((TextView) row.findViewById(R.id.activityTimestamp)).setText(
+                    dateFormat.format(new Date(activity.getTimestamp())));
+            activityList.addView(row);
+        }
+        activityEmpty.setVisibility(summary.getRecentActivities().isEmpty()
+                ? View.VISIBLE : View.GONE);
+    }
+
+    private String formatActivityTitle(LearningProgressSummary.RecentActivity activity) {
+        int resource;
+        switch (activity.getType()) {
+            case LearningProgressSummary.ACTIVITY_LESSON_COMPLETED:
+                resource = R.string.activity_lesson_completed;
+                break;
+            case LearningProgressSummary.ACTIVITY_LESSON_OPENED:
+                resource = R.string.activity_lesson_opened;
+                break;
+            case LearningProgressSummary.ACTIVITY_EXERCISE_ANSWERED:
+                resource = R.string.activity_exercise_answered;
+                break;
+            case LearningProgressSummary.ACTIVITY_QUIZ_COMPLETED:
+                resource = R.string.activity_quiz_completed;
+                break;
+            default:
+                throw new IllegalStateException("Unknown learning activity type.");
+        }
+        return getString(resource, activity.getTitle());
+    }
+
     private void loadFavorites(View page) {
         View emptyState = page.findViewById(R.id.favoritesEmptyState);
-        android.widget.LinearLayout favoritesList = page.findViewById(R.id.favoritesList);
+        LinearLayout favoritesList = page.findViewById(R.id.favoritesList);
+        ProgressBar loading = page.findViewById(R.id.favoritesLoading);
+        View content = page.findViewById(R.id.favoritesContent);
         TextView error = page.findViewById(R.id.favoritesError);
+        loading.setVisibility(View.VISIBLE);
+        content.setVisibility(View.GONE);
+        error.setVisibility(View.GONE);
         int learnerId = sessionManager.getCurrentLearnerId();
 
         DatabaseExecutor.get().execute(() -> {
@@ -645,12 +772,15 @@ public class MainActivity extends AppCompatActivity {
                 AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
                 List<Favorite> savedFavorites =
                         database.favoriteDao().getByLearner(learnerId);
-                List<Vocabulary> vocabulary = new ArrayList<>();
+                List<FavoriteVocabularyItem> favorites = new ArrayList<>();
                 for (Favorite favorite : savedFavorites) {
                     Vocabulary word = database.vocabularyDao()
                             .getById(favorite.getVocabularyId());
                     if (word != null) {
-                        vocabulary.add(word);
+                        Lesson lesson = database.lessonDao().getById(word.getLessonId());
+                        if (lesson != null) {
+                            favorites.add(new FavoriteVocabularyItem(favorite, word, lesson));
+                        }
                     }
                 }
                 runOnUiThread(() -> {
@@ -658,27 +788,147 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     favoritesList.removeAllViews();
-                    for (Vocabulary word : vocabulary) {
+                    loading.setVisibility(View.GONE);
+                    content.setVisibility(View.VISIBLE);
+                    for (FavoriteVocabularyItem favorite : favorites) {
                         View item = LayoutInflater.from(this)
                                 .inflate(R.layout.item_favorite, favoritesList, false);
                         TextView wordText = item.findViewById(R.id.favoriteWord);
                         TextView translationText = item.findViewById(R.id.favoriteTranslation);
-                        wordText.setText(word.getWord());
-                        translationText.setText(word.getTranslation());
+                        TextView lessonText = item.findViewById(R.id.favoriteLesson);
+                        wordText.setText(favorite.vocabulary.getWord());
+                        translationText.setText(favorite.vocabulary.getTranslation());
+                        lessonText.setText(getString(R.string.favorite_details_lesson,
+                                favorite.lesson.getTitle()));
+                        item.findViewById(R.id.favoriteCard).setOnClickListener(view ->
+                                showFavoriteDetails(favorite));
+                        item.findViewById(R.id.favoriteRemoveButton).setOnClickListener(view ->
+                                removeFavorite(favorite, page));
                         favoritesList.addView(item);
                     }
-                    emptyState.setVisibility(vocabulary.isEmpty() ? View.VISIBLE : View.GONE);
+                    emptyState.setVisibility(favorites.isEmpty() ? View.VISIBLE : View.GONE);
                 });
             } catch (Exception exception) {
                 Log.e(TAG, "Could not load favorite vocabulary.", exception);
                 runOnUiThread(() -> {
                     if (!isFinishing() && !isDestroyed() && page.getParent() != null) {
+                        loading.setVisibility(View.GONE);
+                        content.setVisibility(View.GONE);
                         emptyState.setVisibility(View.GONE);
                         error.setVisibility(View.VISIBLE);
                     }
                 });
             }
         });
+    }
+
+    private void updateFavoriteButton(Button button, boolean isSaved) {
+        button.setText(isSaved ? R.string.favorite_saved : R.string.favorite_add);
+        button.setContentDescription(getString(isSaved
+                ? R.string.favorite_remove : R.string.favorite_add));
+    }
+
+    private void toggleFavorite(Vocabulary vocabulary, Button button,
+                                Set<Integer> favoriteVocabularyIds) {
+        boolean wasSaved = favoriteVocabularyIds.contains(vocabulary.getVocabularyId());
+        button.setEnabled(false);
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                int learnerId = sessionManager.getCurrentLearnerId();
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                if (wasSaved) {
+                    database.favoriteDao().remove(learnerId, vocabulary.getVocabularyId());
+                } else {
+                    database.favoriteDao().insert(new Favorite(0, learnerId,
+                            vocabulary.getVocabularyId(), System.currentTimeMillis()));
+                }
+                boolean isSaved = database.favoriteDao().isFavorite(
+                        learnerId, vocabulary.getVocabularyId());
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || !button.isAttachedToWindow()) {
+                        return;
+                    }
+                    if (isSaved) {
+                        favoriteVocabularyIds.add(vocabulary.getVocabularyId());
+                    } else {
+                        favoriteVocabularyIds.remove(vocabulary.getVocabularyId());
+                    }
+                    updateFavoriteButton(button, isSaved);
+                    button.setEnabled(true);
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not update vocabulary favorite.", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && button.isAttachedToWindow()) {
+                        button.setEnabled(true);
+                        android.widget.Toast.makeText(this,
+                                wasSaved ? R.string.favorite_remove_error
+                                        : R.string.favorite_add_error,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void removeFavorite(FavoriteVocabularyItem favorite, View page) {
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                AppDatabase.getDatabase(getApplicationContext()).favoriteDao().remove(
+                        favorite.favorite.getLearnerId(),
+                        favorite.favorite.getVocabularyId());
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && page.getParent() != null) {
+                        loadFavorites(page);
+                    }
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not remove vocabulary favorite.", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        android.widget.Toast.makeText(this, R.string.favorite_remove_error,
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void showFavoriteDetails(FavoriteVocabularyItem favorite) {
+        Vocabulary word = favorite.vocabulary;
+        StringBuilder details = new StringBuilder(word.getTranslation());
+        details.append("\n\n").append(getString(R.string.favorite_details_lesson,
+                favorite.lesson.getTitle()));
+        if (word.getPronunciation() != null && !word.getPronunciation().trim().isEmpty()) {
+            details.append("\n").append(getString(R.string.favorite_details_pronunciation,
+                    word.getPronunciation()));
+        }
+        if (word.getExample() != null && !word.getExample().trim().isEmpty()) {
+            details.append("\n\n").append(word.getExample());
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(word.getWord())
+                .setMessage(details.toString())
+                .setPositiveButton(R.string.favorite_open_lesson, (dialog, which) -> {
+                    selectedLevel = favorite.lesson.getLevel();
+                    activeLessonId = favorite.lesson.getLessonId();
+                    updateLessonBackHandler();
+                    bottomNavigation.setSelectedItemId(R.id.nav_lessons);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private static final class FavoriteVocabularyItem {
+        private final Favorite favorite;
+        private final Vocabulary vocabulary;
+        private final Lesson lesson;
+
+        private FavoriteVocabularyItem(Favorite favorite, Vocabulary vocabulary, Lesson lesson) {
+            this.favorite = favorite;
+            this.vocabulary = vocabulary;
+            this.lesson = lesson;
+        }
     }
 
     private void loadProfile(View page) {
