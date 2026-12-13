@@ -113,7 +113,7 @@
             android:layout_weight="1"
             android:text="@string/back_to_lessons"
             android:textAllCaps="false"
-            app:backgroundTint="@color/white"
+            app:backgroundTint="@color/dashboard_surface"
             app:cornerRadius="15dp"
             app:strokeColor="@color/auth_blue"
             app:strokeWidth="1dp" />

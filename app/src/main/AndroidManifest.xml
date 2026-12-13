@@ -22,6 +22,19 @@
             android:name=".SettingsActivity"
             android:exported="false" />
         <activity
+            android:name=".PlacementIntroActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PlacementTestActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".PlacementResultActivity"
+            android:exported="false" />
+        <activity
+            android:name=".PlacementReviewActivity"
+            android:exported="false" />
+        <activity
             android:name=".PracticeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

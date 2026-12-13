@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/dashboard_surface"
     app:cardCornerRadius="16dp"
     app:cardElevation="0dp"
-    app:strokeColor="#FFE8EDF4"
+    app:strokeColor="@color/dashboard_border"
     app:strokeWidth="1dp">
 
     <LinearLayout

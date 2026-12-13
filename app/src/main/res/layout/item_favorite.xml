@@ -8,10 +8,10 @@
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardBackgroundColor="@color/white"
+    app:cardBackgroundColor="@color/dashboard_surface"
     app:cardCornerRadius="18dp"
     app:cardElevation="0dp"
-    app:strokeColor="#FFE8EDF4"
+    app:strokeColor="@color/dashboard_border"
     app:strokeWidth="1dp">
 
     <LinearLayout
@@ -59,9 +59,9 @@
             android:textAllCaps="false"
             android:textColor="@color/auth_error"
             android:textSize="12sp"
-            app:backgroundTint="@color/white"
+            app:backgroundTint="@color/dashboard_surface"
             app:cornerRadius="12dp"
-            app:strokeColor="#FFE8EDF4"
+            app:strokeColor="@color/dashboard_border"
             app:strokeWidth="1dp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

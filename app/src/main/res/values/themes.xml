@@ -1,16 +1,22 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
-    <style name="Base.Theme.FluentlyEnglish" parent="Theme.Material3.Light.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+    <style name="Base.Theme.FluentlyEnglish" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/auth_blue</item>
+        <item name="colorSecondary">@color/auth_purple</item>
+        <item name="colorSurface">@color/dashboard_surface</item>
+        <item name="colorSurfaceVariant">@color/dashboard_elevated</item>
+        <item name="colorOnSurface">@color/auth_text</item>
+        <item name="colorOnSurfaceVariant">@color/auth_secondary_text</item>
+        <item name="android:colorBackground">@color/dashboard_background</item>
+        <item name="android:colorAccent">@color/auth_blue</item>
     </style>
 
     <style name="Theme.FluentlyEnglish" parent="Base.Theme.FluentlyEnglish" />
-    <style name="Theme.FluentlyEnglish.Splash" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Theme.FluentlyEnglish.Splash" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/auth_background</item>
         <item name="android:statusBarColor">@color/auth_background</item>
         <item name="android:navigationBarColor">@color/auth_background</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">?attr/isLightTheme</item>
     </style>
     <style name="AuthTextInput" parent="Widget.Material3.TextInputLayout.OutlinedBox">
         <item name="boxCornerRadiusTopStart">14dp</item>
@@ -18,7 +24,7 @@
         <item name="boxCornerRadiusBottomStart">14dp</item>
         <item name="boxCornerRadiusBottomEnd">14dp</item>
         <item name="boxStrokeColor">@color/auth_blue</item>
-        <item name="boxBackgroundColor">@color/white</item>
+        <item name="boxBackgroundColor">@color/dashboard_surface</item>
         <item name="hintTextColor">@color/auth_secondary_text</item>
     </style>
 </resources>

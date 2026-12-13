@@ -55,6 +55,7 @@ public class SettingsActivity extends AppCompatActivity {
     private MaterialButton reminderSaveButton;
     private MaterialButton reminderPermissionButton;
     private MaterialButton languageSelector;
+    private MaterialButton themeSelectorButton;
     private TextView reminderStatusText;
     private CheckBox[] dayCheckboxes;
     private ActivityResultLauncher<String> notificationPermissionLauncher;
@@ -80,6 +81,7 @@ public class SettingsActivity extends AppCompatActivity {
         reminderSaveButton = findViewById(R.id.reminderSaveButton);
         reminderPermissionButton = findViewById(R.id.reminderPermissionButton);
         languageSelector = findViewById(R.id.languageSelector);
+        themeSelectorButton = findViewById(R.id.themeSelectorButton);
         reminderStatusText = findViewById(R.id.reminderStatusText);
         dayCheckboxes = new CheckBox[DAY_VIEW_IDS.length];
         for (int index = 0; index < DAY_VIEW_IDS.length; index++) {
@@ -100,6 +102,8 @@ public class SettingsActivity extends AppCompatActivity {
         languageSelector.setText(AppLanguage.ARABIC.equals(currentLanguage)
                 ? R.string.language_arabic : R.string.language_english);
         languageSelector.setOnClickListener(view -> showLanguagePicker());
+        themeSelectorButton.setText(themeLabel(AppTheme.getSavedTheme(this)));
+        themeSelectorButton.setOnClickListener(view -> showThemePicker());
 
         reminderHour = DEFAULT_HOUR;
         reminderMinute = DEFAULT_MINUTE;
@@ -175,6 +179,33 @@ public class SettingsActivity extends AppCompatActivity {
                         })
                 .setNegativeButton(R.string.dialog_cancel, null)
                 .show();
+    }
+
+    private void showThemePicker() {
+        String[] themes = {AppTheme.SYSTEM, AppTheme.LIGHT, AppTheme.DARK};
+        String[] labels = {getString(R.string.theme_system), getString(R.string.theme_light),
+                getString(R.string.theme_dark)};
+        String currentTheme = AppTheme.getSavedTheme(this);
+        int selected = AppTheme.LIGHT.equals(currentTheme) ? 1
+                : AppTheme.DARK.equals(currentTheme) ? 2 : 0;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.settings_theme)
+                .setSingleChoiceItems(labels, selected, (dialog, selection) -> {
+                    AppTheme.setTheme(this, themes[selection]);
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show();
+    }
+
+    private int themeLabel(String theme) {
+        if (AppTheme.LIGHT.equals(theme)) {
+            return R.string.theme_light;
+        }
+        if (AppTheme.DARK.equals(theme)) {
+            return R.string.theme_dark;
+        }
+        return R.string.theme_system;
     }
 
     private void saveReminderSettings() {

@@ -2,18 +2,23 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="auth_blue">#1769E0</color>
-    <color name="auth_blue_dark">#0D47A1</color>
+    <color name="auth_blue">#2563EB</color>
+    <color name="auth_blue_dark">#1D4ED8</color>
     <color name="auth_blue_light">#EAF2FF</color>
-    <color name="auth_background">#F5F8FF</color>
-    <color name="auth_text">#15243A</color>
-    <color name="auth_secondary_text">#66758A</color>
+    <color name="auth_background">#F8FAFC</color>
+    <color name="auth_text">#0F172A</color>
+    <color name="auth_secondary_text">#64748B</color>
     <color name="auth_error">#B3261E</color>
-    <color name="dashboard_background">#F6F8FC</color>
+    <color name="dashboard_background">#F8FAFC</color>
     <color name="dashboard_navy">#17324D</color>
     <color name="dashboard_mint">#DFF6ED</color>
     <color name="dashboard_mint_text">#20785A</color>
     <color name="dashboard_orange">#FFF0D8</color>
     <color name="dashboard_purple">#EEE8FF</color>
     <color name="navigation_tint">#68788A</color>
+    <color name="dashboard_surface">#FFFFFFFF</color>
+    <color name="dashboard_elevated">#FFF8FAFC</color>
+    <color name="dashboard_border">#FFE8EDF4</color>
+    <color name="auth_purple">#7C3AED</color>
+    <color name="auth_purple_light">#A78BFA</color>
 </resources>

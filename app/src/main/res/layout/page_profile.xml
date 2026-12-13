@@ -26,10 +26,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
-            app:cardBackgroundColor="@color/white"
+            app:cardBackgroundColor="@color/dashboard_surface"
             app:cardCornerRadius="22dp"
             app:cardElevation="0dp"
-            app:strokeColor="#FFE8EDF4"
+            app:strokeColor="@color/dashboard_border"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -60,7 +60,7 @@
                     android:layout_height="1dp"
                     android:layout_marginTop="18dp"
                     android:layout_marginBottom="8dp"
-                    android:background="#FFE8EDF4" />
+                    android:background="@color/dashboard_border" />
 
                 <TextView
                     android:layout_width="match_parent"

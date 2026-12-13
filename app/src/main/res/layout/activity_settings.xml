@@ -58,10 +58,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/dashboard_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#FFE8EDF4"
+                app:strokeColor="@color/dashboard_border"
                 app:strokeWidth="1dp">
 
                 <com.google.android.material.button.MaterialButton
@@ -72,9 +72,41 @@
                     android:contentDescription="@string/settings_language"
                     android:textAllCaps="false"
                     android:textColor="@color/auth_text"
-                    app:backgroundTint="@color/white"
+                    app:backgroundTint="@color/dashboard_surface"
                     app:cornerRadius="14dp"
-                    app:strokeColor="#FFE8EDF4"
+                    app:strokeColor="@color/dashboard_border"
+                    app:strokeWidth="1dp" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="@string/settings_theme"
+                android:textColor="@color/auth_secondary_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="24dp"
+                app:cardBackgroundColor="@color/dashboard_surface"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/dashboard_border"
+                app:strokeWidth="1dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/themeSelectorButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_margin="8dp"
+                    android:textAllCaps="false"
+                    android:textColor="@color/auth_text"
+                    app:backgroundTint="@color/dashboard_surface"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/dashboard_border"
                     app:strokeWidth="1dp" />
             </com.google.android.material.card.MaterialCardView>
 
@@ -90,10 +122,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/dashboard_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#FFE8EDF4"
+                app:strokeColor="@color/dashboard_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -272,10 +304,10 @@
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/white"
+                app:cardBackgroundColor="@color/dashboard_surface"
                 app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
-                app:strokeColor="#FFE8EDF4"
+                app:strokeColor="@color/dashboard_border"
                 app:strokeWidth="1dp">
 
                 <LinearLayout
@@ -310,7 +342,7 @@
                 android:text="@string/logout_button"
                 android:textAllCaps="false"
                 android:textColor="@color/auth_error"
-                app:backgroundTint="@color/white"
+                app:backgroundTint="@color/dashboard_surface"
                 app:cornerRadius="16dp"
                 app:strokeColor="@color/auth_error"
                 app:strokeWidth="1dp" />

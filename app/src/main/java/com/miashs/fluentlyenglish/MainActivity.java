@@ -31,6 +31,7 @@ import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
+import com.miashs.fluentlyenglish.data.entity.PlacementTestResult;
 import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.StudyReminderPreference;
@@ -55,6 +56,7 @@ import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
+    public static final String EXTRA_PLACEMENT_LEVEL = "placement_level";
     private static final String TAG = "MainActivity";
     private static final String STATE_SELECTED_TAB = "selected_tab";
     private static final String STATE_SELECTED_LEVEL = "selected_level";
@@ -94,6 +96,9 @@ public class MainActivity extends AppCompatActivity {
             selectedTab = savedInstanceState.getInt(STATE_SELECTED_TAB, R.id.nav_home);
             selectedLevel = savedInstanceState.getString(STATE_SELECTED_LEVEL);
             activeLessonId = savedInstanceState.getInt(STATE_ACTIVE_LESSON, -1);
+        } else if (getIntent().hasExtra(EXTRA_PLACEMENT_LEVEL)) {
+            selectedLevel = getIntent().getStringExtra(EXTRA_PLACEMENT_LEVEL);
+            selectedTab = R.id.nav_lessons;
         }
         bottomNavigation.setOnItemSelectedListener(item -> {
             selectedTab = item.getItemId();
@@ -105,6 +110,8 @@ public class MainActivity extends AppCompatActivity {
         });
         settingsButton.setOnClickListener(view ->
                 startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.themeToggleButton).setOnClickListener(view ->
+                AppTheme.nextTheme(this));
         lessonBackCallback = new androidx.activity.OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
@@ -195,6 +202,23 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent.hasExtra(EXTRA_PLACEMENT_LEVEL)) {
+            selectedLevel = intent.getStringExtra(EXTRA_PLACEMENT_LEVEL);
+            activeLessonId = -1;
+            selectedTab = R.id.nav_lessons;
+            if (bottomNavigation != null) {
+                bottomNavigation.setSelectedItemId(selectedTab);
+            }
+            if (learnerReady) {
+                renderLessonsPage();
+            }
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (learnerReady && bottomNavigation != null) {
@@ -233,12 +257,85 @@ public class MainActivity extends AppCompatActivity {
                 continueButton.setOnClickListener(view ->
                         bottomNavigation.setSelectedItemId(R.id.nav_lessons));
             }
+            View placementButton = page.findViewById(R.id.homePlacementButton);
+            if (placementButton != null) {
+                placementButton.setOnClickListener(view ->
+                        startActivity(new Intent(this, PlacementIntroActivity.class)));
+                loadPlacementSummary(page, placementButton);
+            }
         } else if (selectedTab == R.id.nav_profile) {
             loadProfile(page);
         } else if (selectedTab == R.id.nav_progress) {
             loadProgress(page);
         } else if (selectedTab == R.id.nav_favorites) {
             loadFavorites(page);
+        }
+    }
+
+    private void loadPlacementSummary(View page, View placementButton) {
+        int learnerId = sessionManager.getCurrentLearnerId();
+        if (learnerId <= 0) {
+            return;
+        }
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                PlacementTestResult result = AppDatabase.getDatabase(getApplicationContext())
+                        .placementTestResultDao().getLatestByLearner(learnerId);
+                if (result == null) {
+                    return;
+                }
+                String weakestSkill = weakestSkill(result.getSkillScoresJson());
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || page.getParent() != contentContainer) {
+                        return;
+                    }
+                    ((TextView) page.findViewById(R.id.homePlacementTitle)).setText(
+                            getString(R.string.placement_home_personalized_title, result.getLevel()));
+                    ((TextView) page.findViewById(R.id.homePlacementBody)).setText(
+                            getString(R.string.placement_home_personalized_body,
+                                    placementSkillLabel(weakestSkill)));
+                    ((Button) placementButton).setText(R.string.placement_home_continue);
+                    placementButton.setOnClickListener(view -> {
+                        selectedLevel = result.getLevel();
+                        selectedTab = R.id.nav_lessons;
+                        bottomNavigation.setSelectedItemId(selectedTab);
+                    });
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not load the learner placement recommendation.", exception);
+            }
+        });
+    }
+
+    private String weakestSkill(String scoresJson) throws JSONException {
+        JSONObject scores = new JSONObject(scoresJson);
+        String weakest = "Grammar";
+        int lowestPercentage = Integer.MAX_VALUE;
+        java.util.Iterator<String> names = scores.keys();
+        while (names.hasNext()) {
+            String name = names.next();
+            JSONObject score = scores.getJSONObject(name);
+            int percentage = Math.round(score.getInt("correct") * 100f / score.getInt("total"));
+            if (percentage < lowestPercentage) {
+                weakest = name;
+                lowestPercentage = percentage;
+            }
+        }
+        return weakest;
+    }
+
+    private String placementSkillLabel(String skill) {
+        switch (skill) {
+            case "Vocabulary":
+                return getString(R.string.placement_skill_vocabulary);
+            case "Reading":
+                return getString(R.string.placement_skill_reading);
+            case "Sentence structure":
+                return getString(R.string.placement_skill_structure);
+            case "Everyday English":
+                return getString(R.string.placement_skill_everyday);
+            default:
+                return getString(R.string.placement_skill_grammar);
         }
     }
 

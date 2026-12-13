@@ -22,6 +22,8 @@ import com.miashs.fluentlyenglish.data.dao.QuizAttemptDao;
 import com.miashs.fluentlyenglish.data.dao.QuizDao;
 import com.miashs.fluentlyenglish.data.dao.QuizQuestionDao;
 import com.miashs.fluentlyenglish.data.dao.VocabularyDao;
+import com.miashs.fluentlyenglish.data.dao.PlacementTestResultDao;
+import com.miashs.fluentlyenglish.data.dao.PlacementTestProgressDao;
 import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
 import com.miashs.fluentlyenglish.data.entity.DeletedSeedLesson;
@@ -36,6 +38,8 @@ import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.QuizQuestion;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
+import com.miashs.fluentlyenglish.data.entity.PlacementTestResult;
+import com.miashs.fluentlyenglish.data.entity.PlacementTestProgress;
 
 @Database(
         entities = {
@@ -52,9 +56,11 @@ import com.miashs.fluentlyenglish.data.entity.Vocabulary;
                 Notification.class,
                 LearningGoal.class,
                 StudyReminderPreference.class,
-                DeletedSeedLesson.class
+                DeletedSeedLesson.class,
+                PlacementTestResult.class,
+                PlacementTestProgress.class
         },
-        version = 4,
+        version = 5,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -112,6 +118,34 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `placement_test_results` ("
+                    + "`resultId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`learnerId` INTEGER NOT NULL, "
+                    + "`level` TEXT, "
+                    + "`correctCount` INTEGER NOT NULL, "
+                    + "`totalCount` INTEGER NOT NULL, "
+                    + "`answersJson` TEXT, "
+                    + "`skillScoresJson` TEXT, "
+                    + "`completedAt` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_placement_test_results_learnerId_completedAt` "
+                    + "ON `placement_test_results` (`learnerId`, `completedAt`)");
+            database.execSQL("CREATE TABLE IF NOT EXISTS `placement_test_progress` ("
+                    + "`learnerId` INTEGER NOT NULL, "
+                    + "`currentQuestion` INTEGER NOT NULL, "
+                    + "`answersJson` TEXT, "
+                    + "`updatedAt` INTEGER NOT NULL, "
+                    + "PRIMARY KEY(`learnerId`), "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+        }
+    };
+
     private static volatile AppDatabase instance;
 
     public abstract LearnerDao learnerDao();
@@ -142,6 +176,10 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract LearningGoalDao learningGoalDao();
 
+    public abstract PlacementTestResultDao placementTestResultDao();
+
+    public abstract PlacementTestProgressDao placementTestProgressDao();
+
     public static AppDatabase getDatabase(Context context) {
         if (instance == null) {
             synchronized (AppDatabase.class) {
@@ -150,7 +188,8 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "fluently_english_database"
-                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4,
+                            MIGRATION_4_5).build();
                 }
             }
         }

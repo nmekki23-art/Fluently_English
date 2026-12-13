@@ -41,6 +41,11 @@ public class LocalizationTest {
                     assertEquals("الإعدادات", activity.getString(R.string.settings_title));
                     assertEquals(View.LAYOUT_DIRECTION_RTL,
                             activity.findViewById(R.id.settingsRoot).getLayoutDirection());
+                    View placement = activity.getLayoutInflater()
+                            .inflate(R.layout.activity_placement_intro, null);
+                    assertEquals(View.LAYOUT_DIRECTION_RTL, placement.getLayoutDirection());
+                    assertEquals("اكتشف نقطة البداية المناسبة لك",
+                            activity.getString(R.string.placement_intro_title));
                 });
             }
         } finally {
