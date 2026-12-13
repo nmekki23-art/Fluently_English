@@ -43,7 +43,6 @@ public class AuthScreensTest {
             Espresso.onView(withId(R.id.emailInput)).check(matches(isDisplayed()));
             Espresso.onView(withId(R.id.passwordInput)).check(matches(isDisplayed()));
             Espresso.onView(withId(R.id.confirmPasswordInput)).check(matches(isDisplayed()));
-            Espresso.onView(withId(R.id.levelInput)).check(matches(isDisplayed()));
             Espresso.onView(withId(R.id.registerButton)).check(matches(isDisplayed()));
         }
     }

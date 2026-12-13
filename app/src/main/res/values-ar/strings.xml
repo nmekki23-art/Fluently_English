@@ -4,21 +4,13 @@
     <string name="login_title">مرحبًا بعودتك</string>
     <string name="login_subtitle">سجّل الدخول لمتابعة التعلّم.</string>
     <string name="register_title">أنشئ حسابك</string>
-    <string name="register_subtitle">ابدأ رحلتك لتعلّم الإنجليزية.</string>
+    <string name="register_subtitle">أنشئ حسابك، ثم أجرِ اختبار تحديد مستوى قصيرًا لاختيار نقطة البداية.</string>
     <string name="full_name">الاسم الكامل</string>
     <string name="age">العمر</string>
     <string name="email">البريد الإلكتروني</string>
     <string name="password">كلمة المرور</string>
     <string name="confirm_password">تأكيد كلمة المرور</string>
     <string name="english_level">مستوى الإنجليزية</string>
-    <string name="select_level">اختر مستواك</string>
-    <string-array name="english_levels">
-        <item>@string/select_level</item>
-        <item>A1</item>
-        <item>A2</item>
-        <item>B1</item>
-        <item>B2</item>
-    </string-array>
     <string name="login_button">تسجيل الدخول</string>
     <string name="register_button">إنشاء حساب</string>
     <string name="no_account">ليس لديك حساب في Fluently English؟</string>
@@ -27,7 +19,7 @@
     <string name="login_link">تسجيل الدخول</string>
     <string name="login_progress">جارٍ تسجيل الدخول…</string>
     <string name="register_progress">جارٍ إنشاء حسابك…</string>
-    <string name="registration_success">تم إنشاء الحساب بنجاح! سجّل الدخول للمتابعة.</string>
+    <string name="registration_success">تم إنشاء الحساب! سجّل الدخول ثم أجرِ اختبار تحديد المستوى لمعرفة نقطة بدايتك.</string>
     <string name="generic_login_error">البريد الإلكتروني أو كلمة المرور غير صحيحة.</string>
     <string name="empty_fields_error">يرجى إكمال جميع الحقول.</string>
     <string name="empty_email_error">يرجى إدخال بريدك الإلكتروني.</string>
@@ -36,7 +28,6 @@
     <string name="invalid_age_error">يرجى إدخال عمر بين 5 و120 عامًا.</string>
     <string name="weak_password_error">يجب ألا تقل كلمة المرور عن 8 أحرف.</string>
     <string name="password_mismatch_error">كلمتا المرور غير متطابقتين.</string>
-    <string name="invalid_level_error">يرجى اختيار مستوى للإنجليزية.</string>
     <string name="duplicate_email_error">هذا البريد الإلكتروني مسجل بالفعل.</string>
     <string name="registration_failed_error">تعذر إنشاء الحساب. حاول مرة أخرى.</string>
     <string name="login_failed_error">تعذر تسجيل الدخول. حاول مرة أخرى.</string>
@@ -47,7 +38,6 @@
     <string name="full_name_field_description">الاسم الكامل</string>
     <string name="age_field_description">العمر</string>
     <string name="confirm_password_field_description">تأكيد كلمة المرور</string>
-    <string name="english_level_field_description">مستوى الإنجليزية</string>
     <string name="home_greeting">صباح الخير!</string>
     <string name="home_greeting_named">صباح الخير، %1$s!</string>
     <string name="home_subtitle">هل أنت مستعد لإحراز تقدم اليوم؟</string>
@@ -126,6 +116,7 @@
     <string name="answer_required">اختر إجابة أو اكتبها قبل المتابعة.</string>
     <string name="answer_correct">إجابة صحيحة! أحسنت.</string>
     <string name="answer_incorrect">ليست صحيحة. راجع الإجابة الصحيحة أدناه.</string>
+    <string name="practice_feedback_format">%1$s\n%2$s\n%3$s</string>
     <string name="correct_answer_value">الإجابة الصحيحة: %1$s</string>
     <string name="answer_save_error">تعذر حفظ إجابتك. حاول مرة أخرى.</string>
     <string name="progress_save_error">تعذر حفظ تقدمك. حاول مرة أخرى.</string>
@@ -175,6 +166,8 @@
     <string name="favorite_add">حفظ</string>
     <string name="favorite_remove">إزالة</string>
     <string name="favorite_saved">تم الحفظ</string>
+    <string name="favorite_save_vocabulary">حفظ المفردة: %1$s</string>
+    <string name="favorite_vocabulary_saved">تم الحفظ: %1$s</string>
     <string name="favorite_add_error">تعذر حفظ هذه الكلمة. حاول مرة أخرى.</string>
     <string name="favorite_remove_error">تعذرت إزالة هذه الكلمة. حاول مرة أخرى.</string>
     <string name="favorite_details_lesson">الدرس: %1$s</string>
@@ -185,6 +178,7 @@
     <string name="profile_age">العمر</string>
     <string name="profile_age_value">العمر %1$d عامًا</string>
     <string name="profile_level">مستوى الإنجليزية</string>
+    <string name="profile_level_unassessed">لم يُحدّد بعد — أجرِ اختبار تحديد المستوى.</string>
     <string name="profile_language">اللغة المفضلة</string>
     <string name="profile_language_not_set">غير محددة</string>
     <string name="profile_load_error">تعذر تحميل ملفك الشخصي. حاول مرة أخرى.</string>
@@ -318,9 +312,4 @@
     <string name="placement_home_personalized_title">يبدأ مسارك التعليمي من المستوى %1$s</string>
     <string name="placement_home_personalized_body">ركّز الآن على %1$s. تبقى المستويات السابقة متاحة للمراجعة في أي وقت.</string>
     <string name="placement_home_continue">تابع مساري التعليمي</string>
-    <string name="settings_theme">المظهر</string>
-    <string name="theme_system">إعداد النظام</string>
-    <string name="theme_light">فاتح</string>
-    <string name="theme_dark">داكن</string>
-    <string name="theme_toggle">التبديل بين المظهر الفاتح والداكن</string>
 </resources>

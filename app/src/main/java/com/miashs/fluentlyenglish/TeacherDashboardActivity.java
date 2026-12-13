@@ -213,7 +213,7 @@ public class TeacherDashboardActivity extends AppCompatActivity {
                 .setMessage(getString(R.string.teacher_learner_detail,
                                 overview.learner.getName(),
                                 overview.learner.getEmail(),
-                                overview.learner.getLevel(),
+                                learnerLevelLabel(overview.learner),
                                 overview.completedLessons,
                                 overview.attempts.size(),
                                 overview.attempts.isEmpty()
@@ -226,6 +226,11 @@ public class TeacherDashboardActivity extends AppCompatActivity {
                         overview.getQuizScoreSummary(this)))
                 .setPositiveButton(R.string.dialog_ok, null)
                 .show();
+    }
+
+    private String learnerLevelLabel(Learner learner) {
+        return Learner.LEVEL_UNASSESSED.equals(learner.getLevel())
+                ? getString(R.string.profile_level_unassessed) : learner.getLevel();
     }
 
     private void openLessonEditor(Lesson selectedLesson) {

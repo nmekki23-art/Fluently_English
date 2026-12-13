@@ -1,6 +1,7 @@
 package com.miashs.fluentlyenglish;
 
 import android.content.Context;
+import android.content.Intent;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.espresso.Espresso;
@@ -19,11 +20,13 @@ import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.Quiz;
+import com.miashs.fluentlyenglish.data.entity.QuizQuestion;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.json.JSONArray;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -40,6 +43,42 @@ import static org.junit.Assert.assertEquals;
 
 @RunWith(AndroidJUnit4.class)
 public class FavoritesProgressTest {
+
+    @Test
+    public void savesAndRemovesCanonicalVocabularyFromQuizOptions() throws Exception {
+        TestData data = createTestData();
+        try (ActivityScenario<PracticeActivity> scenario =
+                     ActivityScenario.launch(new Intent(
+                             InstrumentationRegistry.getInstrumentation().getTargetContext(),
+                             PracticeActivity.class)
+                             .putExtra(PracticeActivity.EXTRA_MODE, PracticeActivity.MODE_QUIZ)
+                             .putExtra(PracticeActivity.EXTRA_QUIZ_ID, data.quizId)
+                             .putExtra(PracticeActivity.EXTRA_LEVEL, "A1"))) {
+            String saveLabel = InstrumentationRegistry.getInstrumentation()
+                    .getTargetContext().getString(
+                            R.string.favorite_save_vocabulary, data.vocabulary.getWord());
+            String savedLabel = InstrumentationRegistry.getInstrumentation()
+                    .getTargetContext().getString(
+                            R.string.favorite_vocabulary_saved, data.vocabulary.getWord());
+            waitForText(saveLabel);
+            Espresso.onView(withText(saveLabel)).perform(click());
+            waitForText(savedLabel);
+            assertEquals(1, DatabaseExecutor.get().submit(() ->
+                    data.database.favoriteDao().getByLearner(data.firstLearnerId).size())
+                    .get(30, TimeUnit.SECONDS).intValue());
+            assertEquals(0, DatabaseExecutor.get().submit(() ->
+                    data.database.favoriteDao().getByLearner(data.secondLearnerId).size())
+                    .get(30, TimeUnit.SECONDS).intValue());
+
+            Espresso.onView(withText(savedLabel)).perform(click());
+            waitForText(saveLabel);
+            assertEquals(0, DatabaseExecutor.get().submit(() ->
+                    data.database.favoriteDao().getByLearner(data.firstLearnerId).size())
+                    .get(30, TimeUnit.SECONDS).intValue());
+        } finally {
+            data.cleanup();
+        }
+    }
 
     @Test
     public void savesOpensRemovesFavoriteAndKeepsLearnersIsolated() throws Exception {
@@ -145,8 +184,18 @@ public class FavoritesProgressTest {
         if (words.isEmpty()) {
             throw new AssertionError("The selected lesson has no vocabulary.");
         }
+        Vocabulary selectedVocabulary = words.get(0);
+        long quizId = DatabaseExecutor.get().submit(() -> {
+            long insertedQuizId = database.quizDao().insert(new Quiz(
+                    0, lesson.getLessonId(), "en", "Favorite vocabulary test " + seed, 50));
+            database.quizQuestionDao().insert(new QuizQuestion(
+                    0, (int) insertedQuizId, "Choose one option.",
+                    new JSONArray().put(selectedVocabulary.getWord()).put("No").toString(),
+                    0, "This option shows " + selectedVocabulary.getWord() + ".", 0));
+            return insertedQuizId;
+        }).get(30, TimeUnit.SECONDS);
         return new TestData(database, sessions, (int) learnerIds[0], (int) learnerIds[1],
-                lesson, words.get(0));
+                lesson, selectedVocabulary, (int) quizId);
     }
 
     private static void saveProgressRecords(TestData data) throws Exception {
@@ -229,20 +278,26 @@ public class FavoritesProgressTest {
         private final int secondLearnerId;
         private final Lesson lesson;
         private final Vocabulary vocabulary;
+        private final int quizId;
 
         private TestData(AppDatabase database, SessionManager sessions, int firstLearnerId,
-                         int secondLearnerId, Lesson lesson, Vocabulary vocabulary) {
+                         int secondLearnerId, Lesson lesson, Vocabulary vocabulary, int quizId) {
             this.database = database;
             this.sessions = sessions;
             this.firstLearnerId = firstLearnerId;
             this.secondLearnerId = secondLearnerId;
             this.lesson = lesson;
             this.vocabulary = vocabulary;
+            this.quizId = quizId;
         }
 
         private void cleanup() throws Exception {
             sessions.clearSession();
             DatabaseExecutor.get().submit(() -> {
+                Quiz quiz = database.quizDao().getById(quizId);
+                if (quiz != null) {
+                    database.quizDao().delete(quiz);
+                }
                 Learner first = database.learnerDao().getById(firstLearnerId);
                 if (first != null) {
                     database.learnerDao().delete(first);

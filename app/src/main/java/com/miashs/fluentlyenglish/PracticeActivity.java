@@ -3,6 +3,7 @@ package com.miashs.fluentlyenglish;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
@@ -10,6 +11,7 @@ import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -17,6 +19,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.miashs.fluentlyenglish.auth.SessionManager;
@@ -24,18 +27,23 @@ import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
 import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
+import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.QuizQuestion;
+import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 import com.miashs.fluentlyenglish.learning.ExerciseAnswerValidator;
 import com.miashs.fluentlyenglish.learning.QuizScoring;
+import com.miashs.fluentlyenglish.learning.VocabularyMatcher;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class PracticeActivity extends AppCompatActivity {
 
@@ -72,6 +80,8 @@ public class PracticeActivity extends AppCompatActivity {
     private final ArrayList<Boolean> recordedCorrect = new ArrayList<>();
     private List<Exercise> exercises = new ArrayList<>();
     private List<QuizQuestion> quizQuestions = new ArrayList<>();
+    private List<Vocabulary> lessonVocabulary = new ArrayList<>();
+    private final Set<Integer> favoriteVocabularyIds = new HashSet<>();
 
     private ProgressBar loading;
     private View content;
@@ -84,6 +94,7 @@ public class PracticeActivity extends AppCompatActivity {
     private TextInputEditText answerInput;
     private TextView feedback;
     private TextView message;
+    private LinearLayout practiceVocabularyActions;
     private Button submitButton;
     private Button nextButton;
 
@@ -139,6 +150,7 @@ public class PracticeActivity extends AppCompatActivity {
         answerLayout = findViewById(R.id.practiceAnswerLayout);
         answerInput = findViewById(R.id.practiceAnswerInput);
         feedback = findViewById(R.id.practiceFeedback);
+        practiceVocabularyActions = findViewById(R.id.practiceVocabularyActions);
         message = findViewById(R.id.practiceMessage);
         submitButton = findViewById(R.id.practiceSubmitButton);
         nextButton = findViewById(R.id.practiceNextButton);
@@ -180,6 +192,19 @@ public class PracticeActivity extends AppCompatActivity {
                     passingScore = quiz.getPassingScore();
                     lessonId = quiz.getLessonId();
                     quizQuestions = database.quizQuestionDao().getByQuiz(quizId);
+                }
+                lessonVocabulary = database.vocabularyDao().getByLesson(lessonId);
+                if (!lessonVocabulary.isEmpty()) {
+                    List<Integer> vocabularyIds = new ArrayList<>();
+                    for (Vocabulary vocabulary : lessonVocabulary) {
+                        vocabularyIds.add(vocabulary.getVocabularyId());
+                    }
+                    favoriteVocabularyIds.addAll(database.favoriteDao()
+                            .getVocabularyIdsByLearner(
+                                    new SessionManager(getApplicationContext())
+                                            .getCurrentLearnerId(),
+                                    vocabularyIds
+                            ));
                 }
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
@@ -273,6 +298,7 @@ public class PracticeActivity extends AppCompatActivity {
                 return;
             }
         }
+        renderPracticeVocabularyActions(false);
 
         submitButton.setVisibility(submitted ? View.GONE : View.VISIBLE);
         nextButton.setVisibility(submitted ? View.VISIBLE : View.GONE);
@@ -381,8 +407,10 @@ public class PracticeActivity extends AppCompatActivity {
         String result = getString(correct ? R.string.answer_correct : R.string.answer_incorrect);
         String correction = correct ? "" : getString(R.string.correct_answer_value,
                 exercise.getCorrectAnswer());
-        feedback.setText(result + "\n" + correction + "\n" + exercise.getExplanation());
+        feedback.setText(getString(R.string.practice_feedback_format,
+                result, correction, exercise.getExplanation()));
         feedback.setVisibility(View.VISIBLE);
+        renderPracticeVocabularyActions(true);
     }
 
     private void showQuizFeedback(boolean correct) {
@@ -390,9 +418,134 @@ public class PracticeActivity extends AppCompatActivity {
         String correctAnswer = getOption(question.getOptionsJson(),
                 question.getCorrectAnswerIndex());
         String result = getString(correct ? R.string.answer_correct : R.string.answer_incorrect);
-        feedback.setText(result + "\n" + getString(R.string.correct_answer_value, correctAnswer)
-                + "\n" + question.getExplanation());
+        feedback.setText(getString(R.string.practice_feedback_format,
+                result, getString(R.string.correct_answer_value, correctAnswer),
+                question.getExplanation()));
         feedback.setVisibility(View.VISIBLE);
+        renderPracticeVocabularyActions(true);
+    }
+
+    private List<Vocabulary> vocabularyForCurrentQuestion(boolean includeExplanation) {
+        List<String> displayedText = new ArrayList<>();
+        if (MODE_EXERCISES.equals(mode)) {
+            Exercise exercise = exercises.get(questionIndex);
+            displayedText.add(exercise.getPrompt());
+            displayedText.addAll(readOptions(exercise.getOptionsJson()));
+            if (includeExplanation) {
+                displayedText.add(exercise.getCorrectAnswer());
+                displayedText.add(exercise.getExplanation());
+            }
+        } else {
+            QuizQuestion question = quizQuestions.get(questionIndex);
+            displayedText.add(question.getPrompt());
+            displayedText.addAll(readOptions(question.getOptionsJson()));
+            if (includeExplanation) {
+                displayedText.add(getOption(question.getOptionsJson(),
+                        question.getCorrectAnswerIndex()));
+                displayedText.add(question.getExplanation());
+            }
+        }
+        return VocabularyMatcher.findDisplayed(
+                lessonVocabulary, displayedText.toArray(new String[0]));
+    }
+
+    private List<String> readOptions(String optionsJson) {
+        List<String> parsedOptions = new ArrayList<>();
+        try {
+            JSONArray array = new JSONArray(optionsJson == null ? "[]" : optionsJson);
+            for (int index = 0; index < array.length(); index++) {
+                parsedOptions.add(array.optString(index));
+            }
+        } catch (JSONException exception) {
+            Log.e(TAG, "Could not read vocabulary from question options.", exception);
+        }
+        return parsedOptions;
+    }
+
+    private void renderPracticeVocabularyActions(boolean includeExplanation) {
+        if (practiceVocabularyActions == null) {
+            return;
+        }
+        practiceVocabularyActions.removeAllViews();
+        for (Vocabulary vocabulary : vocabularyForCurrentQuestion(includeExplanation)) {
+            practiceVocabularyActions.addView(createVocabularyButton(vocabulary));
+        }
+    }
+
+    private MaterialButton createVocabularyButton(Vocabulary vocabulary) {
+        MaterialButton button = new MaterialButton(this);
+        updateVocabularyButton(button, vocabulary);
+        button.setAllCaps(false);
+        button.setTextSize(13);
+        button.setTextColor(getColor(R.color.auth_blue));
+        button.setStrokeColorResource(R.color.dashboard_border);
+        button.setStrokeWidth(getResources().getDimensionPixelSize(R.dimen.favorite_button_stroke));
+        button.setCornerRadius(getResources().getDimensionPixelSize(R.dimen.favorite_button_corner));
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                getColor(R.color.dashboard_surface)));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setOnClickListener(view -> toggleVocabularyFavorite(vocabulary, button));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = getResources().getDimensionPixelSize(R.dimen.favorite_button_spacing);
+        button.setLayoutParams(params);
+        return button;
+    }
+
+    private void updateVocabularyButton(MaterialButton button, Vocabulary vocabulary) {
+        boolean saved = favoriteVocabularyIds.contains(vocabulary.getVocabularyId());
+        button.setText(getString(saved ? R.string.favorite_vocabulary_saved
+                : R.string.favorite_save_vocabulary, vocabulary.getWord()));
+        button.setContentDescription(button.getText());
+    }
+
+    private void toggleVocabularyFavorite(Vocabulary vocabulary, MaterialButton button) {
+        int learnerId = new SessionManager(this).getCurrentLearnerId();
+        if (learnerId <= 0) {
+            Toast.makeText(this, R.string.favorite_add_error, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        boolean removing = favoriteVocabularyIds.contains(vocabulary.getVocabularyId());
+        button.setEnabled(false);
+        DatabaseExecutor.get().execute(() -> {
+            try {
+                AppDatabase database = AppDatabase.getDatabase(getApplicationContext());
+                boolean wasSaved = database.favoriteDao().isFavorite(
+                        learnerId, vocabulary.getVocabularyId());
+                if (wasSaved) {
+                    database.favoriteDao().remove(learnerId, vocabulary.getVocabularyId());
+                } else {
+                    database.favoriteDao().insert(new Favorite(
+                            0, learnerId, vocabulary.getVocabularyId(),
+                            System.currentTimeMillis()));
+                }
+                boolean isSaved = database.favoriteDao().isFavorite(
+                        learnerId, vocabulary.getVocabularyId());
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) {
+                        return;
+                    }
+                    if (isSaved) {
+                        favoriteVocabularyIds.add(vocabulary.getVocabularyId());
+                    } else {
+                        favoriteVocabularyIds.remove(vocabulary.getVocabularyId());
+                    }
+                    updateVocabularyButton(button, vocabulary);
+                    button.setEnabled(true);
+                });
+            } catch (Exception exception) {
+                Log.e(TAG, "Could not update vocabulary favorite.", exception);
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        button.setEnabled(true);
+                        Toast.makeText(this, removing
+                                ? R.string.favorite_remove_error : R.string.favorite_add_error,
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
     }
 
     private String readAnswer() {
@@ -565,13 +718,19 @@ public class PracticeActivity extends AppCompatActivity {
                     R.layout.item_answer_review, reviewList, false);
             String question;
             String correctAnswer;
+            String explanation;
+            List<String> visibleOptions = new ArrayList<>();
             if (MODE_EXERCISES.equals(mode)) {
                 Exercise exercise = exercises.get(index);
                 question = exercise.getPrompt();
                 correctAnswer = exercise.getCorrectAnswer();
+                explanation = exercise.getExplanation();
+                visibleOptions.addAll(readOptions(exercise.getOptionsJson()));
             } else {
                 QuizQuestion quizQuestion = quizQuestions.get(index);
                 question = quizQuestion.getPrompt();
+                explanation = quizQuestion.getExplanation();
+                visibleOptions.addAll(readOptions(quizQuestion.getOptionsJson()));
                 correctAnswer = getOption(quizQuestion.getOptionsJson(),
                         quizQuestion.getCorrectAnswerIndex());
             }
@@ -582,6 +741,16 @@ public class PracticeActivity extends AppCompatActivity {
                     .setText(getString(R.string.your_answer_value, userAnswer));
             ((TextView) review.findViewById(R.id.reviewCorrectAnswer))
                     .setText(getString(R.string.correct_answer_value, correctAnswer));
+            List<String> reviewContent = new ArrayList<>(visibleOptions);
+            reviewContent.add(question);
+            reviewContent.add(correctAnswer);
+            reviewContent.add(userAnswer);
+            reviewContent.add(explanation);
+            LinearLayout vocabularyActions = review.findViewById(R.id.reviewVocabularyActions);
+            for (Vocabulary vocabulary : VocabularyMatcher.findDisplayed(
+                    lessonVocabulary, reviewContent.toArray(new String[0]))) {
+                vocabularyActions.addView(createVocabularyButton(vocabulary));
+            }
             reviewList.addView(review);
         }
         ImageButton back = findViewById(R.id.resultsBackButton);

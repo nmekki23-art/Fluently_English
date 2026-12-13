@@ -70,11 +70,11 @@ public final class AuthRepository {
     }
 
     public RegistrationResult register(String name, String ageText, String email,
-                                       char[] password, char[] confirmPassword, String level)
+                                       char[] password, char[] confirmPassword)
             throws GeneralSecurityException {
         requireBackgroundThread();
         AuthValidator.RegistrationError validation = AuthValidator.validateRegistration(
-                name, ageText, email, password, confirmPassword, level
+                name, ageText, email, password, confirmPassword
         );
         if (validation != AuthValidator.RegistrationError.NONE) {
             return new RegistrationResult(RegistrationStatus.INVALID_INPUT, -1);
@@ -91,7 +91,7 @@ public final class AuthRepository {
                 0,
                 name.trim(),
                 Integer.parseInt(ageText.trim()),
-                level.trim().toUpperCase(Locale.ROOT),
+                Learner.LEVEL_UNASSESSED,
                 normalizedEmail,
                 passwordHash,
                 salt,

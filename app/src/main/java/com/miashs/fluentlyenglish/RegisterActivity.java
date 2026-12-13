@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -15,7 +14,6 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 import com.miashs.fluentlyenglish.auth.AuthIntents;
@@ -36,13 +34,11 @@ public class RegisterActivity extends AppCompatActivity {
     private TextInputLayout emailLayout;
     private TextInputLayout passwordLayout;
     private TextInputLayout confirmPasswordLayout;
-    private TextInputLayout levelLayout;
     private TextInputEditText nameInput;
     private TextInputEditText ageInput;
     private TextInputEditText emailInput;
     private TextInputEditText passwordInput;
     private TextInputEditText confirmPasswordInput;
-    private MaterialAutoCompleteTextView levelInput;
     private TextView authMessage;
     private ProgressBar loadingIndicator;
     private MaterialButton registerButton;
@@ -66,24 +62,14 @@ public class RegisterActivity extends AppCompatActivity {
         emailLayout = findViewById(R.id.emailLayout);
         passwordLayout = findViewById(R.id.passwordLayout);
         confirmPasswordLayout = findViewById(R.id.confirmPasswordLayout);
-        levelLayout = findViewById(R.id.levelLayout);
         nameInput = findViewById(R.id.nameInput);
         ageInput = findViewById(R.id.ageInput);
         emailInput = findViewById(R.id.emailInput);
         passwordInput = findViewById(R.id.passwordInput);
         confirmPasswordInput = findViewById(R.id.confirmPasswordInput);
-        levelInput = findViewById(R.id.levelInput);
         authMessage = findViewById(R.id.authMessage);
         loadingIndicator = findViewById(R.id.loadingIndicator);
         registerButton = findViewById(R.id.registerButton);
-
-        ArrayAdapter<CharSequence> levelAdapter = ArrayAdapter.createFromResource(
-                this,
-                R.array.english_levels,
-                android.R.layout.simple_list_item_1
-        );
-        levelInput.setAdapter(levelAdapter);
-        levelInput.setText(getString(R.string.select_level), false);
 
         authRepository = new AuthRepository(
                 AppDatabase.getDatabase(getApplicationContext())
@@ -99,14 +85,13 @@ public class RegisterActivity extends AppCompatActivity {
         String name = getText(nameInput);
         String age = getText(ageInput);
         String email = getText(emailInput);
-        String level = getText(levelInput);
         char[] password = readCharacters(passwordInput);
         char[] confirmPassword = readCharacters(confirmPasswordInput);
         passwordInput.setText(null);
         confirmPasswordInput.setText(null);
 
         AuthValidator.RegistrationError validation = AuthValidator.validateRegistration(
-                name, age, email, password, confirmPassword, level
+                name, age, email, password, confirmPassword
         );
         if (validation != AuthValidator.RegistrationError.NONE) {
             Arrays.fill(password, '\0');
@@ -120,7 +105,7 @@ public class RegisterActivity extends AppCompatActivity {
         databaseExecutor.execute(() -> {
             try {
                 AuthRepository.RegistrationResult result = authRepository.register(
-                        name, age, email, password, confirmPassword, level
+                        name, age, email, password, confirmPassword
                 );
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) {
@@ -174,10 +159,6 @@ public class RegisterActivity extends AppCompatActivity {
                 confirmPasswordLayout.setError(getString(R.string.password_mismatch_error));
                 message = R.string.password_mismatch_error;
                 break;
-            case INVALID_LEVEL:
-                levelLayout.setError(getString(R.string.invalid_level_error));
-                message = R.string.invalid_level_error;
-                break;
             default:
                 message = R.string.registration_failed_error;
                 break;
@@ -191,7 +172,6 @@ public class RegisterActivity extends AppCompatActivity {
         emailLayout.setError(null);
         passwordLayout.setError(null);
         confirmPasswordLayout.setError(null);
-        levelLayout.setError(null);
     }
 
     private void setLoading(boolean loading) {
@@ -201,7 +181,6 @@ public class RegisterActivity extends AppCompatActivity {
         emailInput.setEnabled(!loading);
         passwordInput.setEnabled(!loading);
         confirmPasswordInput.setEnabled(!loading);
-        levelInput.setEnabled(!loading);
         loadingIndicator.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
@@ -220,10 +199,6 @@ public class RegisterActivity extends AppCompatActivity {
     }
 
     private static String getText(TextInputEditText input) {
-        return input.getText() == null ? "" : input.getText().toString().trim();
-    }
-
-    private static String getText(MaterialAutoCompleteTextView input) {
         return input.getText() == null ? "" : input.getText().toString().trim();
     }
 

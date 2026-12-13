@@ -16,6 +16,7 @@ public class Learner {
     public static final String ROLE_LEARNER = "LEARNER";
     public static final String ROLE_TEACHER = "TEACHER";
     public static final String ROLE_MANAGER = "MANAGER";
+    public static final String LEVEL_UNASSESSED = "UNASSESSED";
 
     @PrimaryKey(autoGenerate = true)
     private int learnerId;

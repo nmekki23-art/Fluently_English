@@ -69,6 +69,7 @@ public final class ReminderNotifications {
                         .setSmallIcon(R.drawable.ic_notification)
                         .setContentTitle(context.getString(R.string.reminder_notification_title))
                         .setContentText(context.getString(R.string.reminder_notification_message))
+                        .setColor(ContextCompat.getColor(context, R.color.auth_blue))
                         .setPriority(NotificationCompat.PRIORITY_DEFAULT)
                         .setAutoCancel(true)
                         .setContentIntent(pendingIntent);

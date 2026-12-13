@@ -12,7 +12,7 @@ public class AuthValidatorTest {
                 AuthValidator.RegistrationError.NONE,
                 AuthValidator.validateRegistration(
                         "A learner", "25", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
         assertEquals(
@@ -27,7 +27,7 @@ public class AuthValidatorTest {
                 AuthValidator.RegistrationError.EMPTY_FIELD,
                 AuthValidator.validateRegistration(
                         "", "25", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
     }
@@ -38,48 +38,45 @@ public class AuthValidatorTest {
                 AuthValidator.RegistrationError.INVALID_EMAIL,
                 AuthValidator.validateRegistration(
                         "A learner", "25", "not-an-email",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
         assertEquals(
                 AuthValidator.RegistrationError.INVALID_AGE,
                 AuthValidator.validateRegistration(
                         "A learner", "121", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
         assertEquals(
                 AuthValidator.RegistrationError.INVALID_AGE,
                 AuthValidator.validateRegistration(
                         "A learner", "four", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
     }
 
     @Test
-    public void rejectsWeakMismatchedPasswordsAndInvalidLevel() {
+    public void rejectsWeakOrMismatchedPasswordsWithoutRequiringAPlacementLevel() {
         assertEquals(
                 AuthValidator.RegistrationError.WEAK_PASSWORD,
                 AuthValidator.validateRegistration(
                         "A learner", "25", "learner@example.com",
-                        "short".toCharArray(), "short".toCharArray(), "A1"
+                        "short".toCharArray(), "short".toCharArray()
                 )
         );
         assertEquals(
                 AuthValidator.RegistrationError.PASSWORD_MISMATCH,
                 AuthValidator.validateRegistration(
                         "A learner", "25", "learner@example.com",
-                        "strongpass".toCharArray(), "different".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "different".toCharArray()
                 )
         );
-        assertEquals(
-                AuthValidator.RegistrationError.INVALID_LEVEL,
+        assertEquals(AuthValidator.RegistrationError.NONE,
                 AuthValidator.validateRegistration(
                         "A learner", "25", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "C1"
-                )
-        );
+                        "strongpass".toCharArray(), "strongpass".toCharArray()));
     }
 
     @Test

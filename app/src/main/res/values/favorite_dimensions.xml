@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="favorite_button_stroke">1dp</dimen>
+    <dimen name="favorite_button_corner">12dp</dimen>
+    <dimen name="favorite_button_spacing">4dp</dimen>
+</resources>

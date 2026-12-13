@@ -27,15 +27,6 @@
             android:textStyle="bold"
             android:layout_weight="1" />
         <ImageButton
-            android:id="@+id/themeToggleButton"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/theme_toggle"
-            android:padding="12dp"
-            android:src="@drawable/ic_theme"
-            app:tint="@color/auth_blue" />
-        <ImageButton
             android:id="@+id/settingsButton"
             android:layout_width="48dp"
             android:layout_height="48dp"

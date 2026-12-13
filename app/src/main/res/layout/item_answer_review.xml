@@ -35,5 +35,11 @@
             android:layout_marginTop="3dp"
             android:textColor="@color/dashboard_mint_text"
             android:textSize="13sp" />
+        <LinearLayout
+            android:id="@+id/reviewVocabularyActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

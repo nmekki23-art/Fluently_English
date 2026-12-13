@@ -1,6 +1,5 @@
 package com.miashs.fluentlyenglish.auth;
 
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class AuthValidator {
@@ -16,8 +15,7 @@ public final class AuthValidator {
         INVALID_EMAIL,
         INVALID_AGE,
         WEAK_PASSWORD,
-        PASSWORD_MISMATCH,
-        INVALID_LEVEL
+        PASSWORD_MISMATCH
     }
 
     public enum LoginError {
@@ -35,8 +33,7 @@ public final class AuthValidator {
             String ageText,
             String email,
             char[] password,
-            char[] confirmPassword,
-            String level
+            char[] confirmPassword
     ) {
         if (isBlank(name) || isBlank(ageText) || isBlank(email)
                 || password == null || password.length == 0
@@ -54,9 +51,6 @@ public final class AuthValidator {
         }
         if (!matches(password, confirmPassword)) {
             return RegistrationError.PASSWORD_MISMATCH;
-        }
-        if (!isValidLevel(level)) {
-            return RegistrationError.INVALID_LEVEL;
         }
         return RegistrationError.NONE;
     }
@@ -88,17 +82,6 @@ public final class AuthValidator {
         } catch (NumberFormatException exception) {
             return false;
         }
-    }
-
-    public static boolean isValidLevel(String level) {
-        if (level == null) {
-            return false;
-        }
-        String normalizedLevel = level.trim().toUpperCase(Locale.ROOT);
-        return normalizedLevel.equals("A1")
-                || normalizedLevel.equals("A2")
-                || normalizedLevel.equals("B1")
-                || normalizedLevel.equals("B2");
     }
 
     private static boolean matches(char[] first, char[] second) {

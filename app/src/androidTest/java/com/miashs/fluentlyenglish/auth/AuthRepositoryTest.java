@@ -52,7 +52,7 @@ public class AuthRepositoryTest {
         AuthRepository.RegistrationResult created = runInBackground(() ->
                 repository.register(
                         "Test Learner", "25", "Learner@Example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
         assertEquals(AuthRepository.RegistrationStatus.CREATED, created.getStatus());
@@ -62,13 +62,14 @@ public class AuthRepositoryTest {
         );
         assertEquals("learner@example.com", learner.getEmail());
         assertEquals(Learner.ROLE_LEARNER, learner.getRole());
+        assertEquals(Learner.LEVEL_UNASSESSED, learner.getLevel());
         assertNotEquals("strongpass", learner.getPasswordHash());
         assertNotEquals("strongpass", learner.getPasswordSalt());
 
         AuthRepository.RegistrationResult duplicate = runInBackground(() ->
                 repository.register(
                         "Another Learner", "30", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "A2"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
         assertEquals(AuthRepository.RegistrationStatus.DUPLICATE_EMAIL, duplicate.getStatus());
@@ -79,7 +80,7 @@ public class AuthRepositoryTest {
         AuthRepository.RegistrationResult created = runInBackground(() ->
                 repository.register(
                         "Test Learner", "25", "learner@example.com",
-                        "strongpass".toCharArray(), "strongpass".toCharArray(), "B1"
+                        "strongpass".toCharArray(), "strongpass".toCharArray()
                 )
         );
         assertEquals(AuthRepository.RegistrationStatus.CREATED, created.getStatus());
@@ -113,6 +114,34 @@ public class AuthRepositoryTest {
 
         restoredSession.clearSession();
         assertFalse(sessionManager.isLoggedIn());
+    }
+
+    @Test
+    public void logoutDoesNotDeleteLearnerData() throws Exception {
+        AuthRepository.RegistrationResult created = runInBackground(() ->
+                repository.register("Persistent Learner", "25", "persistent@example.com",
+                        "strongpass".toCharArray(), "strongpass".toCharArray()));
+        sessionManager.saveSession(created.getLearnerId());
+        sessionManager.clearSession();
+
+        Learner persisted = runInBackground(() ->
+                database.learnerDao().getById(created.getLearnerId()));
+        assertFalse(sessionManager.isLoggedIn());
+        assertEquals("persistent@example.com", persisted.getEmail());
+    }
+
+    @Test
+    public void registrationDoesNotChangeExistingLearnerLevel() throws Exception {
+        long legacyLearnerId = runInBackground(() -> database.learnerDao().insert(new Learner(
+                0, "Existing Learner", 25, "B2", "existing@example.com",
+                "existing-hash", "existing-salt", Learner.ROLE_LEARNER, "en", 1L)));
+        AuthRepository.RegistrationResult created = runInBackground(() ->
+                repository.register("New Learner", "25", "new@example.com",
+                        "strongpass".toCharArray(), "strongpass".toCharArray()));
+
+        assertEquals(AuthRepository.RegistrationStatus.CREATED, created.getStatus());
+        assertEquals("B2", runInBackground(() ->
+                database.learnerDao().getById((int) legacyLearnerId)).getLevel());
     }
 
     private static <T> T runInBackground(Callable<T> callable) throws Exception {

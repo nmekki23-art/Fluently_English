@@ -110,8 +110,6 @@ public class MainActivity extends AppCompatActivity {
         });
         settingsButton.setOnClickListener(view ->
                 startActivity(new Intent(this, SettingsActivity.class)));
-        findViewById(R.id.themeToggleButton).setOnClickListener(view ->
-                AppTheme.nextTheme(this));
         lessonBackCallback = new androidx.activity.OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
@@ -1078,7 +1076,11 @@ public class MainActivity extends AppCompatActivity {
                     name.setText(learner.getName());
                     email.setText(learner.getEmail());
                     age.setText(getString(R.string.profile_age_value, learner.getAge()));
-                    level.setText(learner.getLevel());
+                    if (Learner.LEVEL_UNASSESSED.equals(learner.getLevel())) {
+                        level.setText(R.string.profile_level_unassessed);
+                    } else {
+                        level.setText(learner.getLevel());
+                    }
                     String appLanguage = AppLanguage.getSavedLanguage(this);
                     language.setText(AppLanguage.ARABIC.equals(appLanguage)
                             ? R.string.language_arabic : R.string.language_english);

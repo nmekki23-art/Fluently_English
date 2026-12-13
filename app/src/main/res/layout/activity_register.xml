@@ -141,29 +141,6 @@
                 android:textColor="@color/auth_text" />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/levelLayout"
-            style="@style/AuthTextInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:hint="@string/english_level"
-            app:endIconMode="dropdown_menu">
-
-            <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                android:id="@+id/levelInput"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:accessibilityLiveRegion="polite"
-                android:contentDescription="@string/english_level_field_description"
-                android:clickable="true"
-                android:cursorVisible="false"
-                android:focusable="false"
-                android:inputType="none"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp" />
-        </com.google.android.material.textfield.TextInputLayout>
-
         <TextView
             android:id="@+id/authMessage"
             android:layout_width="match_parent"
