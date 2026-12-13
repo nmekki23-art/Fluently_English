@@ -24,9 +24,13 @@ import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
 import com.miashs.fluentlyenglish.data.database.LessonContentSeeder;
 import com.miashs.fluentlyenglish.data.entity.Favorite;
+import com.miashs.fluentlyenglish.data.entity.Exercise;
+import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
 import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
+import com.miashs.fluentlyenglish.data.entity.Quiz;
+import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 
 import org.json.JSONArray;
@@ -160,6 +164,14 @@ public class MainActivity extends AppCompatActivity {
         super.onSaveInstanceState(outState);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (learnerReady && bottomNavigation != null) {
+            showSelectedPage();
+        }
+    }
+
     private void showSelectedPage() {
         if (selectedTab == R.id.nav_lessons) {
             renderLessonsPage();
@@ -255,6 +267,9 @@ public class MainActivity extends AppCompatActivity {
         TextView error = page.findViewById(R.id.lessonListError);
         View listScroll = page.findViewById(R.id.lessonListScroll);
         LinearLayout list = page.findViewById(R.id.lessonListContainer);
+        View quizCard = page.findViewById(R.id.levelQuizCard);
+        TextView quizStatus = page.findViewById(R.id.levelQuizStatus);
+        View openQuizButton = page.findViewById(R.id.openLevelQuizButton);
         int learnerId = sessionManager.getCurrentLearnerId();
 
         if (lessonSeedFailed) {
@@ -268,6 +283,24 @@ public class MainActivity extends AppCompatActivity {
                 List<Lesson> lessons = database.lessonDao().getPublished(level, "en");
                 List<LessonProgress> progressRecords =
                         database.lessonProgressDao().getByLearner(learnerId);
+                Quiz levelQuiz = null;
+                for (Lesson lesson : lessons) {
+                    for (Quiz quiz : database.quizDao().getByLesson(
+                            lesson.getLessonId(), "en")) {
+                        if ((level + " Level Check").equals(quiz.getTitle())) {
+                            levelQuiz = quiz;
+                            break;
+                        }
+                    }
+                    if (levelQuiz != null) {
+                        break;
+                    }
+                }
+                List<QuizAttempt> quizAttempts = levelQuiz == null
+                        ? new ArrayList<>()
+                        : database.quizAttemptDao().getByLearnerAndQuiz(learnerId,
+                        levelQuiz.getQuizId());
+                Quiz selectedQuiz = levelQuiz;
                 Map<Integer, LessonProgress> progressByLesson = new HashMap<>();
                 for (LessonProgress progress : progressRecords) {
                     progressByLesson.put(progress.getLessonId(), progress);
@@ -278,6 +311,25 @@ public class MainActivity extends AppCompatActivity {
                         return;
                     }
                     loading.setVisibility(View.GONE);
+                    if (selectedQuiz != null) {
+                        quizCard.setVisibility(View.VISIBLE);
+                        if (quizAttempts.isEmpty()) {
+                            quizStatus.setText(R.string.quiz_not_attempted);
+                        } else {
+                            QuizAttempt latest = quizAttempts.get(0);
+                            quizStatus.setText(getString(R.string.quiz_latest_result,
+                                    latest.getScore(), quizAttempts.size()));
+                        }
+                        openQuizButton.setOnClickListener(view -> {
+                            Intent intent = new Intent(this, PracticeActivity.class);
+                            intent.putExtra(PracticeActivity.EXTRA_MODE,
+                                    PracticeActivity.MODE_QUIZ);
+                            intent.putExtra(PracticeActivity.EXTRA_QUIZ_ID,
+                                    selectedQuiz.getQuizId());
+                            intent.putExtra(PracticeActivity.EXTRA_LEVEL, level);
+                            startActivity(intent);
+                        });
+                    }
                     if (lessons.isEmpty()) {
                         empty.setVisibility(View.VISIBLE);
                         return;
@@ -344,6 +396,14 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 List<Vocabulary> vocabulary = database.vocabularyDao().getByLesson(lessonId);
+                List<Exercise> exercises = database.exerciseDao().getByLesson(lessonId);
+                List<Integer> exerciseIds = new ArrayList<>();
+                for (Exercise exercise : exercises) {
+                    exerciseIds.add(exercise.getExerciseId());
+                }
+                List<ExerciseAttempt> exerciseAttempts = exerciseIds.isEmpty()
+                        ? new ArrayList<>()
+                        : database.exerciseAttemptDao().getForExercises(learnerId, exerciseIds);
                 LessonProgress progress =
                         database.lessonProgressDao().getForLesson(learnerId, lessonId);
                 if (progress == null) {
@@ -363,7 +423,8 @@ public class MainActivity extends AppCompatActivity {
                     }
                     loading.setVisibility(View.GONE);
                     detailScroll.setVisibility(View.VISIBLE);
-                    bindLessonContent(page, lesson, vocabulary, loadedProgress);
+                    bindLessonContent(page, lesson, vocabulary, loadedProgress,
+                            exercises, exerciseAttempts);
                 });
             } catch (Exception exception) {
                 Log.e(TAG, "Could not load lesson details.", exception);
@@ -373,7 +434,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void bindLessonContent(View page, Lesson lesson, List<Vocabulary> vocabulary,
-                                   LessonProgress progress) {
+                                   LessonProgress progress, List<Exercise> exercises,
+                                   List<ExerciseAttempt> exerciseAttempts) {
         ((TextView) page.findViewById(R.id.detailTitle)).setText(lesson.getTitle());
         ((TextView) page.findViewById(R.id.detailDescription)).setText(lesson.getDescription());
         ((TextView) page.findViewById(R.id.detailLevelLabel)).setText(lesson.getLevel());
@@ -434,6 +496,25 @@ public class MainActivity extends AppCompatActivity {
             vocabularyList.addView(wordView);
         }
         vocabularyEmpty.setVisibility(vocabulary.isEmpty() ? View.VISIBLE : View.GONE);
+
+        TextView exerciseStatus = page.findViewById(R.id.detailExerciseStatus);
+        Button startExercises = page.findViewById(R.id.startExercisesButton);
+        if (exercises.isEmpty()) {
+            exerciseStatus.setText(R.string.exercises_empty);
+            startExercises.setEnabled(false);
+        } else {
+            exerciseStatus.setText(getString(R.string.exercise_completion_status,
+                    exerciseAttempts.size(), exercises.size()));
+            startExercises.setEnabled(true);
+            startExercises.setOnClickListener(view -> {
+                Intent intent = new Intent(this, PracticeActivity.class);
+                intent.putExtra(PracticeActivity.EXTRA_MODE, PracticeActivity.MODE_EXERCISES);
+                intent.putExtra(PracticeActivity.EXTRA_LESSON_ID, lesson.getLessonId());
+                intent.putExtra(PracticeActivity.EXTRA_LESSON_TITLE, lesson.getTitle());
+                intent.putExtra(PracticeActivity.EXTRA_LEVEL, lesson.getLevel());
+                startActivity(intent);
+            });
+        }
 
         TextView completionLabel = page.findViewById(R.id.detailCompletionLabel);
         Button completeButton = page.findViewById(R.id.completeLessonButton);

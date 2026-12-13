@@ -1,9 +1,13 @@
 package com.miashs.fluentlyenglish;
 
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.espresso.Espresso;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.miashs.fluentlyenglish.auth.SessionManager;
+
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -13,6 +17,12 @@ import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
 @RunWith(AndroidJUnit4.class)
 public class AuthScreensTest {
+
+    @Before
+    public void clearExistingSession() {
+        new SessionManager(InstrumentationRegistry.getInstrumentation().getTargetContext())
+                .clearSession();
+    }
 
     @Test
     public void loginScreenInflates() {

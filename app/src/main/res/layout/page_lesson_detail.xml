@@ -166,6 +166,32 @@
                     android:textSize="14sp"
                     android:visibility="gone" />
 
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:text="@string/lesson_exercises"
+                    android:textColor="@color/auth_text"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/detailExerciseStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="@string/exercises_loading"
+                    android:textColor="@color/auth_secondary_text"
+                    android:textSize="14sp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/startExercisesButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/start_exercises"
+                    android:textAllCaps="false"
+                    app:backgroundTint="@color/auth_blue"
+                    app:cornerRadius="15dp" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/completeLessonButton"
                     android:layout_width="match_parent"

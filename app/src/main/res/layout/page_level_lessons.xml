@@ -54,10 +54,61 @@
         android:textColor="@color/auth_secondary_text"
         android:textSize="14sp" />
 
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/levelQuizCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/auth_blue_light"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="0dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="10dp">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/level_quiz_title"
+                    android:textColor="@color/auth_text"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/levelQuizStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="@string/quiz_not_attempted"
+                    android:textColor="@color/auth_secondary_text"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/openLevelQuizButton"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/start_quiz"
+                android:textAllCaps="false"
+                android:textSize="13sp"
+                app:backgroundTint="@color/auth_blue"
+                app:cornerRadius="13dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="10dp"
         android:layout_weight="1">
 
         <ProgressBar

@@ -3,10 +3,13 @@ package com.miashs.fluentlyenglish.data.database;
 import android.content.Context;
 
 import androidx.room.Database;
-import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.Room;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.miashs.fluentlyenglish.data.dao.ExerciseDao;
+import com.miashs.fluentlyenglish.data.dao.ExerciseAttemptDao;
 import com.miashs.fluentlyenglish.data.dao.FavoriteDao;
 import com.miashs.fluentlyenglish.data.dao.LearnerDao;
 import com.miashs.fluentlyenglish.data.dao.LearningGoalDao;
@@ -18,6 +21,7 @@ import com.miashs.fluentlyenglish.data.dao.QuizDao;
 import com.miashs.fluentlyenglish.data.dao.QuizQuestionDao;
 import com.miashs.fluentlyenglish.data.dao.VocabularyDao;
 import com.miashs.fluentlyenglish.data.entity.Exercise;
+import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
 import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
 import com.miashs.fluentlyenglish.data.entity.LearningGoal;
@@ -35,6 +39,7 @@ import com.miashs.fluentlyenglish.data.entity.Vocabulary;
                 Lesson.class,
                 Vocabulary.class,
                 Exercise.class,
+                ExerciseAttempt.class,
                 Quiz.class,
                 QuizQuestion.class,
                 QuizAttempt.class,
@@ -43,10 +48,35 @@ import com.miashs.fluentlyenglish.data.entity.Vocabulary;
                 Notification.class,
                 LearningGoal.class
         },
-        version = 1,
+        version = 2,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
+
+    private static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `exercise_attempts` ("
+                    + "`attemptId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, "
+                    + "`learnerId` INTEGER NOT NULL, "
+                    + "`exerciseId` INTEGER NOT NULL, "
+                    + "`correct` INTEGER NOT NULL, "
+                    + "`completedAt` INTEGER NOT NULL, "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE, "
+                    + "FOREIGN KEY(`exerciseId`) REFERENCES `exercises`(`exerciseId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_exercise_attempts_learnerId` "
+                    + "ON `exercise_attempts` (`learnerId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS "
+                    + "`index_exercise_attempts_exerciseId` "
+                    + "ON `exercise_attempts` (`exerciseId`)");
+            database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS "
+                    + "`index_exercise_attempts_learnerId_exerciseId` "
+                    + "ON `exercise_attempts` (`learnerId`, `exerciseId`)");
+        }
+    };
 
     private static volatile AppDatabase instance;
 
@@ -57,6 +87,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract VocabularyDao vocabularyDao();
 
     public abstract ExerciseDao exerciseDao();
+
+    public abstract ExerciseAttemptDao exerciseAttemptDao();
 
     public abstract QuizDao quizDao();
 
@@ -80,7 +112,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "fluently_english_database"
-                    ).build();
+                    ).addMigrations(MIGRATION_1_2).build();
                 }
             }
         }

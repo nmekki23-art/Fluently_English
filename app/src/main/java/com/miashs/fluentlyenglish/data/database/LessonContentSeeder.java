@@ -2,8 +2,12 @@ package com.miashs.fluentlyenglish.data.database;
 
 import android.util.Log;
 
+import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
+import com.miashs.fluentlyenglish.data.entity.Quiz;
+import com.miashs.fluentlyenglish.data.entity.QuizQuestion;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
+import com.miashs.fluentlyenglish.learning.ExerciseAnswerValidator;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -26,48 +30,183 @@ public final class LessonContentSeeder {
         }
 
         database.runInTransaction(() -> {
+            List<SeedLessonId> seededLessons = new ArrayList<>();
             for (SeedLesson seed : lessons()) {
-                boolean alreadySeeded = false;
+                Lesson existingLesson = null;
                 for (Lesson existing : database.lessonDao()
                         .getPublished(seed.level, LANGUAGE_ENGLISH)) {
                     if (seed.title.equals(existing.getTitle())) {
-                        alreadySeeded = true;
+                        existingLesson = existing;
                         break;
                     }
                 }
-                if (alreadySeeded) {
-                    continue;
-                }
-
-                long lessonId = database.lessonDao().insert(new Lesson(
-                        0,
-                        null,
-                        seed.level,
-                        LANGUAGE_ENGLISH,
-                        seed.title,
-                        seed.description,
-                        createContent(seed),
-                        true,
-                        System.currentTimeMillis(),
-                        System.currentTimeMillis()
-                ));
-                if (lessonId <= 0) {
-                    throw new IllegalStateException("Could not seed lesson: " + seed.title);
-                }
-                for (SeedWord word : seed.words) {
-                    database.vocabularyDao().insert(new Vocabulary(
+                int lessonId;
+                if (existingLesson == null) {
+                    long insertedId = database.lessonDao().insert(new Lesson(
                             0,
-                            (int) lessonId,
-                            word.english,
-                            word.arabic,
+                            null,
+                            seed.level,
                             LANGUAGE_ENGLISH,
-                            word.pronunciation,
-                            word.example
+                            seed.title,
+                            seed.description,
+                            createContent(seed),
+                            true,
+                            System.currentTimeMillis(),
+                            System.currentTimeMillis()
                     ));
+                    if (insertedId <= 0) {
+                        throw new IllegalStateException("Could not seed lesson: " + seed.title);
+                    }
+                    lessonId = (int) insertedId;
+                    for (SeedWord word : seed.words) {
+                        database.vocabularyDao().insert(new Vocabulary(
+                                0,
+                                lessonId,
+                                word.english,
+                                word.arabic,
+                                LANGUAGE_ENGLISH,
+                                word.pronunciation,
+                                word.example
+                        ));
+                    }
+                } else {
+                    lessonId = existingLesson.getLessonId();
+                }
+                seedExercises(database, seed, lessonId);
+                seededLessons.add(new SeedLessonId(seed.level, seed.title, lessonId));
+            }
+            seedQuizzes(database, seededLessons);
+        });
+        Log.i(TAG, "Built-in lessons, exercises, and quizzes are available.");
+    }
+
+    private static void seedExercises(AppDatabase database, SeedLesson seed, int lessonId) {
+        List<Exercise> existingExercises = database.exerciseDao().getByLesson(lessonId);
+        SeedWord firstWord = seed.words[0];
+        SeedWord secondWord = seed.words[1];
+        String mcPrompt = "What does “" + firstWord.english + "” mean in Arabic?";
+        String trueFalsePrompt = "True or false: “" + secondWord.english
+                + "” means “" + secondWord.arabic + "x”.";
+        String fillPrompt = "Type the English word for “" + firstWord.arabic + "”.";
+        insertExerciseIfMissing(database, existingExercises, new ExerciseSeed(
+                ExerciseAnswerValidator.TYPE_MULTIPLE_CHOICE,
+                mcPrompt,
+                new JSONArray()
+                        .put(firstWord.arabic)
+                        .put(secondWord.arabic)
+                        .put(seed.words[2].arabic)
+                        .put("شكرا")
+                        .toString(),
+                firstWord.arabic,
+                "Choose the Arabic meaning shown in the lesson vocabulary.",
+                1
+        ), lessonId);
+        insertExerciseIfMissing(database, existingExercises, new ExerciseSeed(
+                ExerciseAnswerValidator.TYPE_TRUE_FALSE,
+                trueFalsePrompt,
+                new JSONArray().put("True").put("False").toString(),
+                "false",
+                "The word “" + secondWord.english + "” means “" + secondWord.arabic + "”.",
+                2
+        ), lessonId);
+        insertExerciseIfMissing(database, existingExercises, new ExerciseSeed(
+                ExerciseAnswerValidator.TYPE_FILL_BLANK,
+                fillPrompt,
+                "[]",
+                firstWord.english,
+                "The English word is “" + firstWord.english + "”.",
+                3
+        ), lessonId);
+    }
+
+    private static void insertExerciseIfMissing(AppDatabase database,
+                                                List<Exercise> existingExercises,
+                                                ExerciseSeed seed, int lessonId) {
+        for (Exercise existing : existingExercises) {
+            if (seed.prompt.equals(existing.getPrompt())) {
+                return;
+            }
+        }
+        database.exerciseDao().insert(new Exercise(
+                0,
+                lessonId,
+                LANGUAGE_ENGLISH,
+                seed.type,
+                seed.prompt,
+                seed.optionsJson,
+                seed.correctAnswer,
+                seed.explanation,
+                seed.position
+        ));
+    }
+
+    private static void seedQuizzes(AppDatabase database, List<SeedLessonId> lessons) {
+        for (String level : new String[]{"A1", "A2", "B1", "B2"}) {
+            SeedLessonId first = null;
+            for (SeedLessonId lesson : lessons) {
+                if (level.equals(lesson.level)) {
+                    first = lesson;
+                    break;
                 }
             }
-        });
-        Log.i(TAG, "Built-in lessons are available.");
+            if (first == null) {
+                throw new IllegalStateException("No seed lesson found for level " + level);
+            }
+            String title = level + " Level Check";
+            Quiz existingQuiz = null;
+            for (Quiz quiz : database.quizDao().getByLesson(first.lessonId, LANGUAGE_ENGLISH)) {
+                if (title.equals(quiz.getTitle())) {
+                    existingQuiz = quiz;
+                    break;
+                }
+            }
+            if (existingQuiz != null) {
+                continue;
+            }
+
+            long quizId = database.quizDao().insert(new Quiz(
+                    0, first.lessonId, LANGUAGE_ENGLISH, title, 70));
+            if (quizId <= 0) {
+                throw new IllegalStateException("Could not seed quiz: " + title);
+            }
+            List<Vocabulary> words = new ArrayList<>();
+            for (SeedLessonId lesson : lessons) {
+                if (level.equals(lesson.level)) {
+                    words.addAll(database.vocabularyDao().getByLesson(lesson.lessonId));
+                }
+            }
+            if (words.size() < 4) {
+                throw new IllegalStateException("Not enough vocabulary to seed quiz " + title);
+            }
+            for (int position = 0; position < 4; position++) {
+                Vocabulary target = words.get(position);
+                JSONArray options = new JSONArray();
+                int correctOptionIndex = (position + 1) % 4;
+                int decoyIndex = (position + 1) % words.size();
+                for (int option = 0; option < 4; option++) {
+                    if (option == correctOptionIndex) {
+                        options.put(target.getWord());
+                    } else {
+                        Vocabulary decoy = words.get(decoyIndex);
+                        while (decoy.getVocabularyId() == target.getVocabularyId()) {
+                            decoyIndex = (decoyIndex + 1) % words.size();
+                            decoy = words.get(decoyIndex);
+                        }
+                        options.put(decoy.getWord());
+                        decoyIndex = (decoyIndex + 1) % words.size();
+                    }
+                }
+                database.quizQuestionDao().insert(new QuizQuestion(
+                        0,
+                        (int) quizId,
+                        "Which English word means “" + target.getTranslation() + "”?",
+                        options.toString(),
+                        correctOptionIndex,
+                        "“" + target.getWord() + "” means “" + target.getTranslation() + "”.",
+                        position
+                ));
+            }
+        }
     }
 
     private static String createContent(SeedLesson seed) {
@@ -211,6 +350,37 @@ public final class LessonContentSeeder {
 
     private static SeedExample[] examples(SeedExample... examples) {
         return examples;
+    }
+
+    private static final class ExerciseSeed {
+        private final String type;
+        private final String prompt;
+        private final String optionsJson;
+        private final String correctAnswer;
+        private final String explanation;
+        private final int position;
+
+        private ExerciseSeed(String type, String prompt, String optionsJson,
+                             String correctAnswer, String explanation, int position) {
+            this.type = type;
+            this.prompt = prompt;
+            this.optionsJson = optionsJson;
+            this.correctAnswer = correctAnswer;
+            this.explanation = explanation;
+            this.position = position;
+        }
+    }
+
+    private static final class SeedLessonId {
+        private final String level;
+        private final String title;
+        private final int lessonId;
+
+        private SeedLessonId(String level, String title, int lessonId) {
+            this.level = level;
+            this.title = title;
+            this.lessonId = lessonId;
+        }
     }
 
     private static final class SeedLesson {

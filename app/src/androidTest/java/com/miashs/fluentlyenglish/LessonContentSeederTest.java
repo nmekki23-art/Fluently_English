@@ -9,6 +9,8 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.LessonContentSeeder;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
+import com.miashs.fluentlyenglish.data.entity.Exercise;
+import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 
 import org.json.JSONObject;
@@ -40,6 +42,8 @@ public class LessonContentSeederTest {
                 for (String level : new String[]{"A1", "A2", "B1", "B2"}) {
                     List<Lesson> lessons = database.lessonDao().getPublished(level, "en");
                     assertEquals(2, lessons.size());
+                    int exerciseCount = 0;
+                    Quiz levelQuiz = null;
                     for (Lesson lesson : lessons) {
                         JSONObject content = new JSONObject(lesson.getContent());
                         assertFalse(content.getString("explanation").isEmpty());
@@ -49,7 +53,21 @@ public class LessonContentSeederTest {
                         assertFalse(vocabulary.isEmpty());
                         assertNotNull(vocabulary.get(0).getTranslation());
                         assertFalse(vocabulary.get(0).getTranslation().isEmpty());
+                        List<Exercise> exercises =
+                                database.exerciseDao().getByLesson(lesson.getLessonId());
+                        assertEquals(3, exercises.size());
+                        exerciseCount += exercises.size();
+                        for (Quiz quiz : database.quizDao()
+                                .getByLesson(lesson.getLessonId(), "en")) {
+                            if ((level + " Level Check").equals(quiz.getTitle())) {
+                                levelQuiz = quiz;
+                            }
+                        }
                     }
+                    assertEquals(6, exerciseCount);
+                    assertNotNull(levelQuiz);
+                    assertEquals(4, database.quizQuestionDao()
+                            .getByQuiz(levelQuiz.getQuizId()).size());
                 }
                 Lesson greetings = null;
                 for (Lesson lesson : database.lessonDao().getPublished("A1", "en")) {
@@ -65,6 +83,16 @@ public class LessonContentSeederTest {
                 LessonContentSeeder.seedIfNeeded(database);
                 for (String level : new String[]{"A1", "A2", "B1", "B2"}) {
                     assertEquals(2, database.lessonDao().getPublished(level, "en").size());
+                    int exercises = 0;
+                    int quizzes = 0;
+                    for (Lesson lesson : database.lessonDao().getPublished(level, "en")) {
+                        exercises += database.exerciseDao()
+                                .getByLesson(lesson.getLessonId()).size();
+                        quizzes += database.quizDao()
+                                .getByLesson(lesson.getLessonId(), "en").size();
+                    }
+                    assertEquals(6, exercises);
+                    assertEquals(1, quizzes);
                 }
                 return null;
             });
