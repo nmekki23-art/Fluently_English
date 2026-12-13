@@ -16,6 +16,7 @@ import com.miashs.fluentlyenglish.data.dao.LearningGoalDao;
 import com.miashs.fluentlyenglish.data.dao.LessonDao;
 import com.miashs.fluentlyenglish.data.dao.LessonProgressDao;
 import com.miashs.fluentlyenglish.data.dao.NotificationDao;
+import com.miashs.fluentlyenglish.data.dao.StudyReminderPreferenceDao;
 import com.miashs.fluentlyenglish.data.dao.QuizAttemptDao;
 import com.miashs.fluentlyenglish.data.dao.QuizDao;
 import com.miashs.fluentlyenglish.data.dao.QuizQuestionDao;
@@ -28,6 +29,7 @@ import com.miashs.fluentlyenglish.data.entity.LearningGoal;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
 import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.Notification;
+import com.miashs.fluentlyenglish.data.entity.StudyReminderPreference;
 import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
 import com.miashs.fluentlyenglish.data.entity.QuizQuestion;
@@ -46,9 +48,10 @@ import com.miashs.fluentlyenglish.data.entity.Vocabulary;
                 Favorite.class,
                 LessonProgress.class,
                 Notification.class,
-                LearningGoal.class
+                LearningGoal.class,
+                StudyReminderPreference.class
         },
-        version = 2,
+        version = 3,
         exportSchema = false
 )
 public abstract class AppDatabase extends RoomDatabase {
@@ -78,6 +81,22 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    private static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `study_reminder_preferences` ("
+                    + "`learnerId` INTEGER NOT NULL, "
+                    + "`enabled` INTEGER NOT NULL, "
+                    + "`hour` INTEGER NOT NULL, "
+                    + "`minute` INTEGER NOT NULL, "
+                    + "`studyDaysMask` INTEGER NOT NULL, "
+                    + "`updatedAt` INTEGER NOT NULL, "
+                    + "PRIMARY KEY(`learnerId`), "
+                    + "FOREIGN KEY(`learnerId`) REFERENCES `learners`(`learnerId`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE)");
+        }
+    };
+
     private static volatile AppDatabase instance;
 
     public abstract LearnerDao learnerDao();
@@ -102,6 +121,8 @@ public abstract class AppDatabase extends RoomDatabase {
 
     public abstract NotificationDao notificationDao();
 
+    public abstract StudyReminderPreferenceDao studyReminderPreferenceDao();
+
     public abstract LearningGoalDao learningGoalDao();
 
     public static AppDatabase getDatabase(Context context) {
@@ -112,7 +133,7 @@ public abstract class AppDatabase extends RoomDatabase {
                             context.getApplicationContext(),
                             AppDatabase.class,
                             "fluently_english_database"
-                    ).addMigrations(MIGRATION_1_2).build();
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build();
                 }
             }
         }

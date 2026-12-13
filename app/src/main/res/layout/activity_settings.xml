@@ -34,74 +34,262 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:fillViewport="true">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:text="@string/settings_account"
-            android:textColor="@color/auth_secondary_text"
-            android:textSize="14sp"
-            android:textStyle="bold" />
+            android:orientation="vertical"
+            android:padding="20dp">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:strokeColor="#FFE8EDF4"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:layout_marginBottom="10dp"
+                android:text="@string/settings_reminders"
+                android:textColor="@color/auth_secondary_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
-                <TextView
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#FFE8EDF4"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/app_name"
-                    android:textColor="@color/auth_text"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-                <TextView
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/reminderEnabledSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/reminder_enable"
+                        android:textColor="@color/auth_text"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/reminder_time"
+                        android:textColor="@color/auth_text"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/reminderTimeButton"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="8dp"
+                        android:textAllCaps="false"
+                        android:textColor="@color/auth_text" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="@string/reminder_days"
+                        android:textColor="@color/auth_text"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <CheckBox
+                            android:id="@+id/reminderDaySunday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_sunday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/reminderDayMonday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_monday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/reminderDayTuesday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_tuesday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/reminderDayWednesday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_wednesday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <CheckBox
+                            android:id="@+id/reminderDayThursday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_thursday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/reminderDayFriday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_friday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+
+                        <CheckBox
+                            android:id="@+id/reminderDaySaturday"
+                            style="@style/Widget.Material3.CompoundButton.CheckBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:buttonTint="@color/auth_blue"
+                            android:text="@string/reminder_day_saturday"
+                            android:textColor="@color/auth_text"
+                            android:textSize="12sp" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/reminderStatusText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/reminder_status_loading"
+                        android:textColor="@color/auth_secondary_text"
+                        android:textSize="13sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/reminderPermissionButton"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/reminder_permission_allow"
+                        android:textAllCaps="false"
+                        android:visibility="gone" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/reminderSaveButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/reminder_save"
+                        android:textAllCaps="false"
+                        app:cornerRadius="16dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/settings_account"
+                android:textColor="@color/auth_secondary_text"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="#FFE8EDF4"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="@string/settings_sign_out_message"
-                    android:textColor="@color/auth_secondary_text"
-                    android:textSize="14sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/settingsLogoutButton"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginTop="28dp"
-            android:text="@string/logout_button"
-            android:textAllCaps="false"
-            android:textColor="@color/auth_error"
-            app:backgroundTint="@color/white"
-            app:cornerRadius="16dp"
-            app:strokeColor="@color/auth_error"
-            app:strokeWidth="1dp" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/app_name"
+                        android:textColor="@color/auth_text"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:gravity="center"
-            android:text="@string/settings_version"
-            android:textColor="@color/auth_secondary_text"
-            android:textSize="13sp" />
-    </LinearLayout>
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/settings_sign_out_message"
+                        android:textColor="@color/auth_secondary_text"
+                        android:textSize="14sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/settingsLogoutButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginTop="20dp"
+                android:text="@string/logout_button"
+                android:textAllCaps="false"
+                android:textColor="@color/auth_error"
+                app:backgroundTint="@color/white"
+                app:cornerRadius="16dp"
+                app:strokeColor="@color/auth_error"
+                app:strokeWidth="1dp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:gravity="center"
+                android:text="@string/settings_version"
+                android:textColor="@color/auth_secondary_text"
+                android:textSize="13sp" />
+        </LinearLayout>
+    </ScrollView>
 </LinearLayout>

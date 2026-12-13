@@ -24,16 +24,19 @@ import com.miashs.fluentlyenglish.auth.SessionManager;
 import com.miashs.fluentlyenglish.data.database.AppDatabase;
 import com.miashs.fluentlyenglish.data.database.DatabaseExecutor;
 import com.miashs.fluentlyenglish.data.database.LessonContentSeeder;
-import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Exercise;
 import com.miashs.fluentlyenglish.data.entity.ExerciseAttempt;
+import com.miashs.fluentlyenglish.data.entity.Favorite;
 import com.miashs.fluentlyenglish.data.entity.Learner;
-import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.Lesson;
+import com.miashs.fluentlyenglish.data.entity.LessonProgress;
 import com.miashs.fluentlyenglish.data.entity.Quiz;
 import com.miashs.fluentlyenglish.data.entity.QuizAttempt;
+import com.miashs.fluentlyenglish.data.entity.StudyReminderPreference;
 import com.miashs.fluentlyenglish.data.entity.Vocabulary;
 import com.miashs.fluentlyenglish.learning.LearningProgressSummary;
+import com.miashs.fluentlyenglish.reminders.ReminderNotifications;
+import com.miashs.fluentlyenglish.reminders.ReminderScheduler;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -81,6 +84,7 @@ public class MainActivity extends AppCompatActivity {
         });
 
         sessionManager = new SessionManager(this);
+        ReminderNotifications.createChannel(this);
         bottomNavigation = findViewById(R.id.bottomNavigation);
         contentContainer = findViewById(R.id.contentContainer);
         settingsButton = findViewById(R.id.settingsButton);
@@ -133,6 +137,19 @@ public class MainActivity extends AppCompatActivity {
                     } catch (Exception seedException) {
                         lessonSeedFailed = true;
                         Log.e(TAG, "Could not seed built-in lessons.", seedException);
+                    }
+                    try {
+                        StudyReminderPreference preference = database.studyReminderPreferenceDao()
+                                .getByLearner(learnerId);
+                        if (preference != null && preference.isEnabled()) {
+                            ReminderScheduler.schedule(this, learnerId, preference.getHour(),
+                                    preference.getMinute(), preference.getStudyDaysMask());
+                        } else {
+                            ReminderScheduler.cancel(this, learnerId);
+                        }
+                    } catch (Exception reminderException) {
+                        Log.e(TAG, "Could not restore the study reminder schedule.",
+                                reminderException);
                     }
                 }
                 runOnUiThread(() -> {
